@@ -1,25 +1,63 @@
+from contextlib import asynccontextmanager
 import os
+from pathlib import Path
 import random
-from fastapi import FastAPI, HTTPException, Response
-from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
 
-app = FastAPI(title="Catalog Microservice")
+from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.responses import HTMLResponse
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
+from pydantic import BaseModel, Field
+
+from app import db
 
 APP_VERSION = os.getenv("APP_VERSION", "dev-local")
 ENVIRONMENT = os.getenv("ENVIRONMENT", "local")
-# Set > 0 in a canary release to simulate a buggy deploy and trigger Prometheus rollback
 SIMULATED_ERROR_RATE = float(os.getenv("SIMULATED_ERROR_RATE", "0.0"))
+STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
 
 REQUEST_COUNT = Counter(
     "catalog_http_requests_total",
     "Total HTTP requests",
     ["method", "endpoint", "status", "version"],
 )
+ORDERS_TOTAL = Counter(
+    "catalog_orders_total",
+    "Total confirmed purchase orders",
+    ["payment_method", "version"],
+)
+REVENUE_INR_TOTAL = Counter(
+    "catalog_revenue_inr_total",
+    "Total gross revenue in INR",
+    ["version"],
+)
 
-ITEMS = [
-    {"id": 1, "name": "Industrial Sensor Node", "price_inr": 4500, "currency": "INR"},
-    {"id": 2, "name": "Edge Gateway Controller", "price_inr": 12900, "currency": "INR"},
-]
+
+class CartItem(BaseModel):
+    product_id: int = Field(gt=0)
+    quantity: int = Field(gt=0, le=50)
+
+
+class OrderRequest(BaseModel):
+    customer_name: str = Field(min_length=2, max_length=120)
+    customer_email: str = Field(min_length=5, max_length=150)
+    shipping_address: str = Field(min_length=5, max_length=300)
+    payment_method: str = Field(default="UPI", pattern="^(UPI|CARD|COD)$")
+    items: list[CartItem] = Field(min_length=1)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    db.init_db()
+    yield
+
+
+app = FastAPI(title="BallaTech Industrial Store", lifespan=lifespan)
+
+
+@app.get("/", response_class=HTMLResponse)
+def storefront():
+    REQUEST_COUNT.labels("GET", "/", "200", APP_VERSION).inc()
+    return HTMLResponse(content=STATIC_INDEX.read_text(encoding="utf-8"))
 
 
 @app.get("/healthz")
@@ -39,7 +77,62 @@ def get_items():
         REQUEST_COUNT.labels("GET", "/items", "500", APP_VERSION).inc()
         raise HTTPException(status_code=500, detail="Simulated canary failure")
     REQUEST_COUNT.labels("GET", "/items", "200", APP_VERSION).inc()
-    return {"version": APP_VERSION, "items": ITEMS}
+    return {"version": APP_VERSION, "items": db.list_products()}
+
+
+@app.get("/api/products")
+def get_products(
+    q: str | None = Query(default=None),
+    category: str | None = Query(default=None),
+):
+    if SIMULATED_ERROR_RATE > 0 and random.random() < SIMULATED_ERROR_RATE:
+        REQUEST_COUNT.labels("GET", "/api/products", "500", APP_VERSION).inc()
+        raise HTTPException(status_code=500, detail="Simulated canary failure")
+    REQUEST_COUNT.labels("GET", "/api/products", "200", APP_VERSION).inc()
+    return {
+        "version": APP_VERSION,
+        "env": ENVIRONMENT,
+        "products": db.list_products(search=q, category=category),
+    }
+
+
+@app.get("/api/products/{product_id}")
+def get_product_detail(product_id: int):
+    product = db.get_product(product_id)
+    if product is None:
+        REQUEST_COUNT.labels("GET", "/api/products/{id}", "404", APP_VERSION).inc()
+        raise HTTPException(status_code=404, detail="Product not found")
+    REQUEST_COUNT.labels("GET", "/api/products/{id}", "200", APP_VERSION).inc()
+    return product
+
+
+@app.post("/api/orders", status_code=201)
+def place_order(payload: OrderRequest):
+    try:
+        order = db.create_order(
+            customer_name=payload.customer_name.strip(),
+            customer_email=payload.customer_email.strip(),
+            shipping_address=payload.shipping_address.strip(),
+            payment_method=payload.payment_method,
+            items=[item.model_dump() for item in payload.items],
+        )
+    except KeyError as exc:
+        REQUEST_COUNT.labels("POST", "/api/orders", "404", APP_VERSION).inc()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        REQUEST_COUNT.labels("POST", "/api/orders", "400", APP_VERSION).inc()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    REQUEST_COUNT.labels("POST", "/api/orders", "201", APP_VERSION).inc()
+    ORDERS_TOTAL.labels(order["payment_method"], APP_VERSION).inc()
+    REVENUE_INR_TOTAL.labels(APP_VERSION).inc(order["total_inr"])
+    return order
+
+
+@app.get("/api/orders")
+def get_orders():
+    REQUEST_COUNT.labels("GET", "/api/orders", "200", APP_VERSION).inc()
+    return {"orders": db.list_orders()}
 
 
 @app.get("/metrics")
