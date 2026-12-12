@@ -1,0 +1,73 @@
+name: Build, Trivy Scan, Push Docker Hub & Update Staging GitOps
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-push-gitops:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set Immutable Git SHA Tag
+        id: vars
+        run: echo "sha_tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx (Layer Caching)
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build Multi-Stage Image Locally for Trivy Scan
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/catalog-service:${{ steps.vars.outputs.sha_tag }}
+          build-args: APP_VERSION=${{ steps.vars.outputs.sha_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan Image with Trivy (Block on CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/catalog-service:${{ steps.vars.outputs.sha_tag }}
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: "CRITICAL"
+
+      - name: Push Immutable Image to Docker Hub
+        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/catalog-service:${{ steps.vars.outputs.sha_tag }}
+
+      - name: Checkout GitOps Repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/catalog-gitops
+          token: ${{ secrets.GITOPS_PAT }}
+          path: gitops
+
+      - name: Update values-staging.yaml & Open Auto-Merge PR
+        working-directory: gitops
+        env:
+          GH_TOKEN: ${{ secrets.GITOPS_PAT }}
+          SHA_TAG: ${{ steps.vars.outputs.sha_tag }}
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          git config user.name "ci-release-bot"
+          git config user.email "bot@balla.world"
+          BRANCH="deploy/staging-${SHA_TAG}"
+          git checkout -b "$BRANCH"
+          sed -i "s|repository:.*|repository: ${DOCKER_USER}/catalog-service|" charts/catalog-service/values-staging.yaml
+          sed -i "s|tag:.*|tag: \"${SHA_TAG}\"|" charts/catalog-service/values-staging.yaml
+          git add charts/catalog-service/values-staging.yaml
+          git commit -m "chore(staging): deploy catalog-service:${SHA_TAG}"
+          git push origin "$BRANCH"
+          PR_URL=$(gh pr create --base main --head "$BRANCH" \
+            --title "chore(staging): deploy ${SHA_TAG}" \
+            --body "Automated staging update for immutable commit SHA \`${SHA_TAG}\`.")
+          gh pr merge "$PR_URL" --squash --auto || gh pr merge "$PR_URL" --squash

@@ -1,0 +1,3 @@
+title = "Gitleaks Secret Detection Rules"
+[extend]
+useDefault = true
