@@ -18,7 +18,7 @@ REQUEST_COUNT = Counter(
 
 ITEMS = [
     {"id": 1, "name": "Industrial Sensor Node", "price_inr": 4500, "currency": "INR"},
-    {"id": 2, "name": "Edge Gateway Controller", "price_inr": 12900, "currency": "INR"},
+    {"id": 2, "name": "Edge Gateway Controller v2", "price_inr": 12900, "currency": "INR"},
 ]
 
 
