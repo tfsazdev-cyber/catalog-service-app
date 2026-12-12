@@ -33,13 +33,13 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Scan Image with Trivy (Block on CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ secrets.DOCKERHUB_USERNAME }}/catalog-service:${{ steps.vars.outputs.sha_tag }}
-          format: "table"
-          exit-code: "1"
-          ignore-unfixed: true
-          severity: "CRITICAL"
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --exit-code 1 \
+            --ignore-unfixed \
+            --severity CRITICAL \
+            ${{ secrets.DOCKERHUB_USERNAME }}/catalog-service:${{ steps.vars.outputs.sha_tag }}
 
       - name: Push Immutable Image to Docker Hub
         run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/catalog-service:${{ steps.vars.outputs.sha_tag }}
