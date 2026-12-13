@@ -17,8 +17,8 @@ def client(tmp_path):
 def test_storefront_html(client):
     res = client.get("/")
     assert res.status_code == 200
-    assert "Balla Neu" in res.text
-    assert "Product Studio" in res.text
+    assert "BallaBlink" in res.text
+    assert "Delivery in 10 minutes" in res.text
 
 
 def test_healthz_and_version(client):
@@ -31,7 +31,7 @@ def test_healthz_and_version(client):
 def test_legacy_items_and_simulated_failure(client):
     res = client.get("/items")
     assert res.status_code == 200
-    assert len(res.json()["items"]) == 6
+    assert len(res.json()["items"]) == 8
 
     main_mod.SIMULATED_ERROR_RATE = 1.0
     assert client.get("/items").status_code == 500
@@ -40,79 +40,96 @@ def test_legacy_items_and_simulated_failure(client):
 
 
 def test_product_search_filter_and_detail(client):
-    res = client.get("/api/products", params={"category": "Sensors"})
+    res = client.get("/api/products", params={"category": "Dairy & Bread"})
     assert res.status_code == 200
-    assert all(p["category"] == "Sensors" for p in res.json()["products"])
+    assert len(res.json()["products"]) == 2
 
-    search_res = client.get("/api/products", params={"q": "Gateway"})
+    search_res = client.get("/api/products", params={"q": "Tomatoes"})
     assert len(search_res.json()["products"]) == 1
 
     assert client.get("/api/products/1").status_code == 200
     assert client.get("/api/products/999").status_code == 404
 
 
-def test_create_update_delete_custom_product(client):
-    new_prod = {
-        "sku": "MY-001",
-        "name": "Custom Smart Watch",
-        "category": "Wearables",
-        "description": "AMOLED display with heart-rate and SpO2 tracking.",
-        "price_inr": 3999,
-        "mrp_inr": 5999,
-        "stock": 15,
-        "icon": "compute",
-        "image_url": "https://example.com/watch.jpg",
+def test_create_update_delete_grocery_item(client):
+    new_item = {
+        "sku": "FRT-901",
+        "name": "Banganapalli Mangoes",
+        "category": "Fruits & Veg",
+        "unit": "1 kg",
+        "description": "Naturally ripened sweet mangoes from Andhra orchards.",
+        "price_inr": 140,
+        "mrp_inr": 180,
+        "stock": 25,
+        "delivery_mins": 9,
+        "icon": "produce",
+        "image_url": "https://example.com/mango.jpg",
     }
-    created = client.post("/api/products", json=new_prod)
+    created = client.post("/api/products", json=new_item)
     assert created.status_code == 201
     prod = created.json()
     pid = prod["id"]
-    assert prod["sku"] == "MY-001"
-    assert prod["neucoins"] == 200
+    assert prod["unit"] == "1 kg"
+    assert prod["delivery_mins"] == 9
 
-    # Duplicate SKU rejected
-    assert client.post("/api/products", json=new_prod).status_code == 400
+    assert client.post("/api/products", json=new_item).status_code == 400
 
-    # Update product
-    updated_payload = new_prod | {"name": "Custom Smart Watch Pro", "price_inr": 4499}
+    updated_payload = new_item | {"name": "Organic Banganapalli Mangoes", "price_inr": 160}
     updated = client.put(f"/api/products/{pid}", json=updated_payload)
     assert updated.status_code == 200
-    assert updated.json()["name"] == "Custom Smart Watch Pro"
+    assert updated.json()["name"] == "Organic Banganapalli Mangoes"
 
-    # Update error cases: duplicate SKU & missing ID
-    dup_update = new_prod | {"sku": "SNS-101"}
+    dup_update = new_item | {"sku": "DRY-101"}
     assert client.put(f"/api/products/{pid}", json=dup_update).status_code == 400
     assert client.put("/api/products/999", json=updated_payload).status_code == 404
 
-    # Delete product & verify missing delete returns 404
     assert client.delete(f"/api/products/{pid}").status_code == 200
     assert client.delete(f"/api/products/{pid}").status_code == 404
 
 
-def test_purchase_order_flow_and_stock_deduction(client):
-    before = client.get("/api/products/1").json()["stock"]
-    order_payload = {
-        "customer_name": "Suresh Varma",
-        "customer_email": "buyer@balla.world",
-        "shipping_address": "Bhimavaram, Andhra Pradesh",
-        "payment_method": "UPI",
-        "items": [{"product_id": 1, "quantity": 2}],
-    }
-    res = client.post("/api/orders", json=order_payload)
-    assert res.status_code == 201
-    order = res.json()
-    assert order["order_id"].startswith("ORD-")
-    assert order["subtotal_inr"] == 9000
-    assert order["tax_inr"] == 1620
-    assert order["total_inr"] == 10620
-    assert order["neucoins_earned"] == 450
+def test_quick_commerce_order_fees_and_free_delivery(client):
+    # Small order (< Rs. 199) incurs Rs. 25 delivery fee + Rs. 5 handling + 5% GST
+    before_milk = client.get("/api/products/1").json()["stock"]
+    small_order = client.post(
+        "/api/orders",
+        json={
+            "customer_name": "Suresh Varma",
+            "customer_email": "buyer@balla.world",
+            "shipping_address": "Bhimavaram, AP",
+            "payment_method": "UPI",
+            "items": [{"product_id": 1, "quantity": 2}],
+        },
+    )
+    assert small_order.status_code == 201
+    order1 = small_order.json()
+    assert order1["order_id"].startswith("BLK-")
+    assert order1["subtotal_inr"] == 56
+    assert order1["delivery_fee_inr"] == 25
+    assert order1["handling_fee_inr"] == 5
+    assert order1["tax_inr"] == 3
+    assert order1["total_inr"] == 89
+    assert client.get("/api/products/1").json()["stock"] == before_milk - 2
 
-    after = client.get("/api/products/1").json()["stock"]
-    assert after == before - 2
+    # Order >= Rs. 199 unlocks FREE delivery
+    big_order = client.post(
+        "/api/orders",
+        json={
+            "customer_name": "Suresh Varma",
+            "customer_email": "buyer@balla.world",
+            "shipping_address": "Bhimavaram, AP",
+            "payment_method": "CARD",
+            "items": [{"product_id": 7, "quantity": 1}],
+        },
+    )
+    assert big_order.status_code == 201
+    order2 = big_order.json()
+    assert order2["subtotal_inr"] == 265
+    assert order2["delivery_fee_inr"] == 0
+    assert order2["handling_fee_inr"] == 5
+    assert order2["tax_inr"] == 13
+    assert order2["total_inr"] == 283
 
-    orders_res = client.get("/api/orders")
-    assert orders_res.status_code == 200
-    assert len(orders_res.json()["orders"]) == 1
+    assert len(client.get("/api/orders").json()["orders"]) == 2
 
 
 def test_order_validation_errors(client):
@@ -130,7 +147,7 @@ def test_order_validation_errors(client):
         "customer_email": "test@balla.world",
         "shipping_address": "Hyderabad, India",
         "payment_method": "COD",
-        "items": [{"product_id": 3, "quantity": 50}],
+        "items": [{"product_id": 7, "quantity": 50}],
     }
     assert client.post("/api/orders", json=too_many).status_code == 400
 

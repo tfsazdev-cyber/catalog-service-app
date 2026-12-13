@@ -36,11 +36,13 @@ class ProductPayload(BaseModel):
     sku: str = Field(min_length=2, max_length=40)
     name: str = Field(min_length=2, max_length=120)
     category: str = Field(min_length=2, max_length=60)
+    unit: str = Field(default="1 pack", min_length=1, max_length=40)
     description: str = Field(min_length=4, max_length=400)
     price_inr: int = Field(gt=0, le=10000000)
     mrp_inr: int | None = Field(default=None, gt=0, le=10000000)
     stock: int = Field(ge=0, le=100000)
-    icon: str = Field(default="product", max_length=30)
+    delivery_mins: int = Field(default=10, ge=5, le=60)
+    icon: str = Field(default="produce", max_length=30)
     image_url: str = Field(default="", max_length=500)
 
 
@@ -63,7 +65,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Balla Neu Store", lifespan=lifespan)
+app = FastAPI(title="BallaBlink 10-Min Store", lifespan=lifespan)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -125,11 +127,13 @@ def add_product(payload: ProductPayload):
             sku=payload.sku.strip(),
             name=payload.name.strip(),
             category=payload.category.strip(),
+            unit=payload.unit.strip(),
             description=payload.description.strip(),
             price_inr=payload.price_inr,
             mrp_inr=payload.mrp_inr,
             stock=payload.stock,
-            icon=payload.icon.strip() or "product",
+            delivery_mins=payload.delivery_mins,
+            icon=payload.icon.strip() or "produce",
             image_url=payload.image_url.strip(),
         )
     except ValueError as exc:
@@ -148,11 +152,13 @@ def edit_product(product_id: int, payload: ProductPayload):
             sku=payload.sku.strip(),
             name=payload.name.strip(),
             category=payload.category.strip(),
+            unit=payload.unit.strip(),
             description=payload.description.strip(),
             price_inr=payload.price_inr,
             mrp_inr=payload.mrp_inr,
             stock=payload.stock,
-            icon=payload.icon.strip() or "product",
+            delivery_mins=payload.delivery_mins,
+            icon=payload.icon.strip() or "produce",
             image_url=payload.image_url.strip(),
         )
     except ValueError as exc:
