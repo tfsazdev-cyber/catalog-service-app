@@ -9,64 +9,70 @@ _db_path = DEFAULT_DB_PATH
 
 SEED_PRODUCTS = [
     (
-        1,
         "SNS-101",
         "Industrial Sensor Node",
         "Sensors",
         "IP67 LoRaWAN temperature, vibration, and pressure telemetry node.",
         4500,
+        5499,
         18,
         "sensor",
+        "",
     ),
     (
-        2,
         "GTW-204",
         "Edge Gateway Controller",
         "Gateways",
         "Dual-WAN industrial gateway with MQTT bridge and TLS hardware enclave.",
         12900,
+        14999,
         10,
         "gateway",
+        "",
     ),
     (
-        3,
         "EDG-310",
         "AI Vision Edge Box",
-        "Edge Compute",
+        "Electronics",
         "Fanless inference box for real-time defect detection on factory lines.",
         24500,
+        27999,
         6,
         "compute",
+        "",
     ),
     (
-        4,
         "SNS-118",
         "Optical Fluid Analyzer",
         "Sensors",
         "Compact inline optical absorbance sensor for lab and process telemetry.",
         8200,
+        9600,
         14,
         "sensor",
+        "",
     ),
     (
-        5,
         "ACC-402",
         "DIN-Rail PoE+ Switch (8-Port)",
         "Accessories",
         "Rugged 8-port managed gigabit switch rated from -40C to 75C.",
         6400,
+        7500,
         22,
         "accessory",
+        "",
     ),
     (
-        6,
         "ACC-415",
         "Solar Telemetry Power Kit",
         "Accessories",
         "24V LiFePO4 battery pack and MPPT charge controller for remote nodes.",
         5300,
+        6200,
         12,
         "accessory",
+        "",
     ),
 ]
 
@@ -87,14 +93,16 @@ def init_db() -> None:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS products (
-                id INTEGER PRIMARY KEY,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 sku TEXT UNIQUE NOT NULL,
                 name TEXT NOT NULL,
                 category TEXT NOT NULL,
                 description TEXT NOT NULL,
                 price_inr INTEGER NOT NULL,
+                mrp_inr INTEGER NOT NULL,
                 stock INTEGER NOT NULL,
-                icon TEXT NOT NULL
+                icon TEXT NOT NULL DEFAULT 'product',
+                image_url TEXT NOT NULL DEFAULT ''
             )
             """
         )
@@ -110,6 +118,7 @@ def init_db() -> None:
                 subtotal_inr INTEGER NOT NULL,
                 tax_inr INTEGER NOT NULL,
                 total_inr INTEGER NOT NULL,
+                neucoins_earned INTEGER NOT NULL DEFAULT 0,
                 status TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )
@@ -119,12 +128,20 @@ def init_db() -> None:
         if count == 0:
             conn.executemany(
                 """
-                INSERT INTO products
-                (id, sku, name, category, description, price_inr, stock, icon)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO products (
+                    sku, name, category, description,
+                    price_inr, mrp_inr, stock, icon, image_url
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 SEED_PRODUCTS,
             )
+
+
+def _format_product(row: sqlite3.Row) -> dict:
+    item = dict(row)
+    item["currency"] = "INR"
+    item["neucoins"] = max(1, round(item["price_inr"] * 0.05))
+    return item
 
 
 def list_products(
@@ -140,11 +157,11 @@ def list_products(
         pattern = f"%{search.strip()}%"
         query += " AND (name LIKE ? OR description LIKE ? OR sku LIKE ?)"
         params.extend([pattern, pattern, pattern])
-    query += " ORDER BY id ASC"
+    query += " ORDER BY id DESC"
 
     with get_connection() as conn:
         rows = conn.execute(query, params).fetchall()
-    return [dict(row) | {"currency": "INR"} for row in rows]
+    return [_format_product(row) for row in rows]
 
 
 def get_product(product_id: int) -> dict | None:
@@ -152,7 +169,100 @@ def get_product(product_id: int) -> dict | None:
         row = conn.execute(
             "SELECT * FROM products WHERE id = ?", (product_id,)
         ).fetchone()
-    return (dict(row) | {"currency": "INR"}) if row else None
+    return _format_product(row) if row else None
+
+
+def create_product(
+    sku: str,
+    name: str,
+    category: str,
+    description: str,
+    price_inr: int,
+    mrp_inr: int | None,
+    stock: int,
+    icon: str = "product",
+    image_url: str = "",
+) -> dict:
+    effective_mrp = mrp_inr if (mrp_inr and mrp_inr >= price_inr) else price_inr
+    try:
+        with get_connection() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO products (
+                    sku, name, category, description,
+                    price_inr, mrp_inr, stock, icon, image_url
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    sku.upper(),
+                    name,
+                    category,
+                    description,
+                    price_inr,
+                    effective_mrp,
+                    stock,
+                    icon,
+                    image_url,
+                ),
+            )
+            new_id = cursor.lastrowid
+            row = conn.execute(
+                "SELECT * FROM products WHERE id = ?", (new_id,)
+            ).fetchone()
+    except sqlite3.IntegrityError as exc:
+        raise ValueError(f"SKU '{sku.upper()}' already exists") from exc
+    return _format_product(row)
+
+
+def update_product(
+    product_id: int,
+    sku: str,
+    name: str,
+    category: str,
+    description: str,
+    price_inr: int,
+    mrp_inr: int | None,
+    stock: int,
+    icon: str = "product",
+    image_url: str = "",
+) -> dict | None:
+    effective_mrp = mrp_inr if (mrp_inr and mrp_inr >= price_inr) else price_inr
+    try:
+        with get_connection() as conn:
+            cursor = conn.execute(
+                """
+                UPDATE products
+                SET sku = ?, name = ?, category = ?, description = ?,
+                    price_inr = ?, mrp_inr = ?, stock = ?, icon = ?, image_url = ?
+                WHERE id = ?
+                """,
+                (
+                    sku.upper(),
+                    name,
+                    category,
+                    description,
+                    price_inr,
+                    effective_mrp,
+                    stock,
+                    icon,
+                    image_url,
+                    product_id,
+                ),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = conn.execute(
+                "SELECT * FROM products WHERE id = ?", (product_id,)
+            ).fetchone()
+    except sqlite3.IntegrityError as exc:
+        raise ValueError(f"SKU '{sku.upper()}' already exists") from exc
+    return _format_product(row)
+
+
+def delete_product(product_id: int) -> bool:
+    with get_connection() as conn:
+        cursor = conn.execute("DELETE FROM products WHERE id = ?", (product_id,))
+    return cursor.rowcount > 0
 
 
 def create_order(
@@ -162,7 +272,6 @@ def create_order(
     payment_method: str,
     items: list[dict],
 ) -> dict:
-    # Merge duplicate product IDs so stock validation is atomic
     merged_qty: dict[int, int] = {}
     for entry in items:
         pid = int(entry["product_id"])
@@ -203,6 +312,7 @@ def create_order(
 
         tax_inr = round(subtotal_inr * 0.18)
         total_inr = subtotal_inr + tax_inr
+        neucoins_earned = max(1, round(subtotal_inr * 0.05))
         order_id = f"ORD-{uuid.uuid4().hex[:8].upper()}"
         created_at = datetime.now(timezone.utc).isoformat()
 
@@ -211,8 +321,8 @@ def create_order(
             INSERT INTO orders (
                 order_id, customer_name, customer_email, shipping_address,
                 payment_method, items_json, subtotal_inr, tax_inr,
-                total_inr, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                total_inr, neucoins_earned, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 order_id,
@@ -224,6 +334,7 @@ def create_order(
                 subtotal_inr,
                 tax_inr,
                 total_inr,
+                neucoins_earned,
                 "CONFIRMED",
                 created_at,
             ),
@@ -239,6 +350,7 @@ def create_order(
         "subtotal_inr": subtotal_inr,
         "tax_inr": tax_inr,
         "total_inr": total_inr,
+        "neucoins_earned": neucoins_earned,
         "currency": "INR",
         "status": "CONFIRMED",
         "created_at": created_at,
