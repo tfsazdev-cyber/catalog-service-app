@@ -32,6 +32,18 @@ REVENUE_INR_TOTAL = Counter(
 )
 
 
+class ProductPayload(BaseModel):
+    sku: str = Field(min_length=2, max_length=40)
+    name: str = Field(min_length=2, max_length=120)
+    category: str = Field(min_length=2, max_length=60)
+    description: str = Field(min_length=4, max_length=400)
+    price_inr: int = Field(gt=0, le=10000000)
+    mrp_inr: int | None = Field(default=None, gt=0, le=10000000)
+    stock: int = Field(ge=0, le=100000)
+    icon: str = Field(default="product", max_length=30)
+    image_url: str = Field(default="", max_length=500)
+
+
 class CartItem(BaseModel):
     product_id: int = Field(gt=0)
     quantity: int = Field(gt=0, le=50)
@@ -51,7 +63,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="BallaTech Industrial Store", lifespan=lifespan)
+app = FastAPI(title="Balla Neu Store", lifespan=lifespan)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -104,6 +116,65 @@ def get_product_detail(product_id: int):
         raise HTTPException(status_code=404, detail="Product not found")
     REQUEST_COUNT.labels("GET", "/api/products/{id}", "200", APP_VERSION).inc()
     return product
+
+
+@app.post("/api/products", status_code=201)
+def add_product(payload: ProductPayload):
+    try:
+        product = db.create_product(
+            sku=payload.sku.strip(),
+            name=payload.name.strip(),
+            category=payload.category.strip(),
+            description=payload.description.strip(),
+            price_inr=payload.price_inr,
+            mrp_inr=payload.mrp_inr,
+            stock=payload.stock,
+            icon=payload.icon.strip() or "product",
+            image_url=payload.image_url.strip(),
+        )
+    except ValueError as exc:
+        REQUEST_COUNT.labels("POST", "/api/products", "400", APP_VERSION).inc()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    REQUEST_COUNT.labels("POST", "/api/products", "201", APP_VERSION).inc()
+    return product
+
+
+@app.put("/api/products/{product_id}")
+def edit_product(product_id: int, payload: ProductPayload):
+    try:
+        product = db.update_product(
+            product_id=product_id,
+            sku=payload.sku.strip(),
+            name=payload.name.strip(),
+            category=payload.category.strip(),
+            description=payload.description.strip(),
+            price_inr=payload.price_inr,
+            mrp_inr=payload.mrp_inr,
+            stock=payload.stock,
+            icon=payload.icon.strip() or "product",
+            image_url=payload.image_url.strip(),
+        )
+    except ValueError as exc:
+        REQUEST_COUNT.labels("PUT", "/api/products/{id}", "400", APP_VERSION).inc()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if product is None:
+        REQUEST_COUNT.labels("PUT", "/api/products/{id}", "404", APP_VERSION).inc()
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    REQUEST_COUNT.labels("PUT", "/api/products/{id}", "200", APP_VERSION).inc()
+    return product
+
+
+@app.delete("/api/products/{product_id}")
+def remove_product(product_id: int):
+    deleted = db.delete_product(product_id)
+    if not deleted:
+        REQUEST_COUNT.labels("DELETE", "/api/products/{id}", "404", APP_VERSION).inc()
+        raise HTTPException(status_code=404, detail="Product not found")
+    REQUEST_COUNT.labels("DELETE", "/api/products/{id}", "200", APP_VERSION).inc()
+    return {"status": "deleted", "product_id": product_id}
 
 
 @app.post("/api/orders", status_code=201)
