@@ -7,71 +7,113 @@ import uuid
 DEFAULT_DB_PATH = os.getenv("DB_PATH", "/tmp/catalog.db")
 _db_path = DEFAULT_DB_PATH
 
+FREE_DELIVERY_THRESHOLD_INR = 199
+DELIVERY_FEE_INR = 25
+HANDLING_FEE_INR = 5
+
 SEED_PRODUCTS = [
     (
-        "SNS-101",
-        "Industrial Sensor Node",
-        "Sensors",
-        "IP67 LoRaWAN temperature, vibration, and pressure telemetry node.",
-        4500,
-        5499,
-        18,
-        "sensor",
+        "DRY-101",
+        "Amul Taaza Toned Fresh Milk",
+        "Dairy & Bread",
+        "500 ml",
+        "Pasteurized toned milk sourced fresh every morning.",
+        28,
+        30,
+        45,
+        8,
+        "dairy",
         "",
     ),
     (
-        "GTW-204",
-        "Edge Gateway Controller",
-        "Gateways",
-        "Dual-WAN industrial gateway with MQTT bridge and TLS hardware enclave.",
-        12900,
-        14999,
+        "VEG-102",
+        "Farm Fresh Hybrid Tomatoes",
+        "Fruits & Veg",
+        "1 kg",
+        "Hand-picked firm red tomatoes, cleaned and packed at dark store.",
+        42,
+        56,
+        35,
         10,
-        "gateway",
+        "produce",
         "",
     ),
     (
-        "EDG-310",
-        "AI Vision Edge Box",
-        "Electronics",
-        "Fanless inference box for real-time defect detection on factory lines.",
-        24500,
-        27999,
-        6,
-        "compute",
+        "DRY-103",
+        "Harvest Gold 100% Atta Bread",
+        "Dairy & Bread",
+        "400 g",
+        "Soft whole-wheat sandwich slices baked daily with zero maida.",
+        55,
+        60,
+        24,
+        10,
+        "bakery",
         "",
     ),
     (
-        "SNS-118",
-        "Optical Fluid Analyzer",
-        "Sensors",
-        "Compact inline optical absorbance sensor for lab and process telemetry.",
-        8200,
-        9600,
-        14,
-        "sensor",
+        "SNK-201",
+        "Lay's India's Magic Masala Chips",
+        "Munchies",
+        "90 g",
+        "Crispy potato chips tossed with signature Indian spice blend.",
+        45,
+        50,
+        60,
+        9,
+        "snack",
         "",
     ),
     (
-        "ACC-402",
-        "DIN-Rail PoE+ Switch (8-Port)",
-        "Accessories",
-        "Rugged 8-port managed gigabit switch rated from -40C to 75C.",
-        6400,
-        7500,
-        22,
-        "accessory",
+        "DRK-301",
+        "Coca-Cola Zero Sugar Bottle",
+        "Cold Drinks",
+        "750 ml",
+        "Chilled zero-sugar sparkling cola delivered cold from store.",
+        38,
+        45,
+        50,
+        10,
+        "drink",
         "",
     ),
     (
-        "ACC-415",
-        "Solar Telemetry Power Kit",
-        "Accessories",
-        "24V LiFePO4 battery pack and MPPT charge controller for remote nodes.",
-        5300,
-        6200,
+        "INS-401",
+        "Maggi 2-Minute Masala Noodles",
+        "Instant Food",
+        "Pack of 4 (280 g)",
+        "Classic masala instant noodles with tastemaker sachets.",
+        56,
+        60,
+        40,
+        10,
+        "instant",
+        "",
+    ),
+    (
+        "STP-501",
+        "Aashirvaad Shudh Chakki Atta",
+        "Atta & Rice",
+        "5 kg",
+        "100% MP Sharbati whole-wheat flour for soft rotis.",
+        265,
+        310,
+        18,
         12,
-        "accessory",
+        "staple",
+        "",
+    ),
+    (
+        "HSH-601",
+        "Vim Lemon Dishwash Liquid Gel",
+        "Household",
+        "500 ml",
+        "Concentrated lemon gel that cuts tough grease with 1 spoon.",
+        109,
+        129,
+        25,
+        11,
+        "household",
         "",
     ),
 ]
@@ -97,11 +139,13 @@ def init_db() -> None:
                 sku TEXT UNIQUE NOT NULL,
                 name TEXT NOT NULL,
                 category TEXT NOT NULL,
+                unit TEXT NOT NULL DEFAULT '1 pack',
                 description TEXT NOT NULL,
                 price_inr INTEGER NOT NULL,
                 mrp_inr INTEGER NOT NULL,
                 stock INTEGER NOT NULL,
-                icon TEXT NOT NULL DEFAULT 'product',
+                delivery_mins INTEGER NOT NULL DEFAULT 10,
+                icon TEXT NOT NULL DEFAULT 'produce',
                 image_url TEXT NOT NULL DEFAULT ''
             )
             """
@@ -116,9 +160,11 @@ def init_db() -> None:
                 payment_method TEXT NOT NULL,
                 items_json TEXT NOT NULL,
                 subtotal_inr INTEGER NOT NULL,
+                delivery_fee_inr INTEGER NOT NULL DEFAULT 0,
+                handling_fee_inr INTEGER NOT NULL DEFAULT 5,
                 tax_inr INTEGER NOT NULL,
                 total_inr INTEGER NOT NULL,
-                neucoins_earned INTEGER NOT NULL DEFAULT 0,
+                eta_mins INTEGER NOT NULL DEFAULT 10,
                 status TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )
@@ -129,9 +175,9 @@ def init_db() -> None:
             conn.executemany(
                 """
                 INSERT INTO products (
-                    sku, name, category, description,
-                    price_inr, mrp_inr, stock, icon, image_url
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    sku, name, category, unit, description,
+                    price_inr, mrp_inr, stock, delivery_mins, icon, image_url
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 SEED_PRODUCTS,
             )
@@ -140,7 +186,6 @@ def init_db() -> None:
 def _format_product(row: sqlite3.Row) -> dict:
     item = dict(row)
     item["currency"] = "INR"
-    item["neucoins"] = max(1, round(item["price_inr"] * 0.05))
     return item
 
 
@@ -155,8 +200,8 @@ def list_products(
         params.append(category)
     if search:
         pattern = f"%{search.strip()}%"
-        query += " AND (name LIKE ? OR description LIKE ? OR sku LIKE ?)"
-        params.extend([pattern, pattern, pattern])
+        query += " AND (name LIKE ? OR description LIKE ? OR sku LIKE ? OR category LIKE ?)"
+        params.extend([pattern, pattern, pattern, pattern])
     query += " ORDER BY id DESC"
 
     with get_connection() as conn:
@@ -176,11 +221,13 @@ def create_product(
     sku: str,
     name: str,
     category: str,
+    unit: str,
     description: str,
     price_inr: int,
     mrp_inr: int | None,
     stock: int,
-    icon: str = "product",
+    delivery_mins: int = 10,
+    icon: str = "produce",
     image_url: str = "",
 ) -> dict:
     effective_mrp = mrp_inr if (mrp_inr and mrp_inr >= price_inr) else price_inr
@@ -189,18 +236,20 @@ def create_product(
             cursor = conn.execute(
                 """
                 INSERT INTO products (
-                    sku, name, category, description,
-                    price_inr, mrp_inr, stock, icon, image_url
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    sku, name, category, unit, description,
+                    price_inr, mrp_inr, stock, delivery_mins, icon, image_url
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     sku.upper(),
                     name,
                     category,
+                    unit,
                     description,
                     price_inr,
                     effective_mrp,
                     stock,
+                    delivery_mins,
                     icon,
                     image_url,
                 ),
@@ -219,11 +268,13 @@ def update_product(
     sku: str,
     name: str,
     category: str,
+    unit: str,
     description: str,
     price_inr: int,
     mrp_inr: int | None,
     stock: int,
-    icon: str = "product",
+    delivery_mins: int = 10,
+    icon: str = "produce",
     image_url: str = "",
 ) -> dict | None:
     effective_mrp = mrp_inr if (mrp_inr and mrp_inr >= price_inr) else price_inr
@@ -232,18 +283,21 @@ def update_product(
             cursor = conn.execute(
                 """
                 UPDATE products
-                SET sku = ?, name = ?, category = ?, description = ?,
-                    price_inr = ?, mrp_inr = ?, stock = ?, icon = ?, image_url = ?
+                SET sku = ?, name = ?, category = ?, unit = ?, description = ?,
+                    price_inr = ?, mrp_inr = ?, stock = ?, delivery_mins = ?,
+                    icon = ?, image_url = ?
                 WHERE id = ?
                 """,
                 (
                     sku.upper(),
                     name,
                     category,
+                    unit,
                     description,
                     price_inr,
                     effective_mrp,
                     stock,
+                    delivery_mins,
                     icon,
                     image_url,
                     product_id,
@@ -281,6 +335,7 @@ def create_order(
     with get_connection() as conn:
         resolved_items: list[dict] = []
         subtotal_inr = 0
+        eta_mins = 10
 
         for pid, qty in merged_qty.items():
             row = conn.execute(
@@ -290,15 +345,17 @@ def create_order(
                 raise KeyError(f"Product {pid} not found")
             if row["stock"] < qty:
                 raise ValueError(
-                    f"Insufficient stock for {row['name']}: only {row['stock']} left"
+                    f"Only {row['stock']} left for {row['name']}"
                 )
             line_total = row["price_inr"] * qty
             subtotal_inr += line_total
+            eta_mins = max(eta_mins, int(row["delivery_mins"]))
             resolved_items.append(
                 {
                     "product_id": pid,
                     "sku": row["sku"],
                     "name": row["name"],
+                    "unit": row["unit"],
                     "unit_price_inr": row["price_inr"],
                     "quantity": qty,
                     "line_total_inr": line_total,
@@ -310,19 +367,22 @@ def create_order(
                 "UPDATE products SET stock = stock - ? WHERE id = ?", (qty, pid)
             )
 
-        tax_inr = round(subtotal_inr * 0.18)
-        total_inr = subtotal_inr + tax_inr
-        neucoins_earned = max(1, round(subtotal_inr * 0.05))
-        order_id = f"ORD-{uuid.uuid4().hex[:8].upper()}"
+        delivery_fee_inr = (
+            0 if subtotal_inr >= FREE_DELIVERY_THRESHOLD_INR else DELIVERY_FEE_INR
+        )
+        handling_fee_inr = HANDLING_FEE_INR
+        tax_inr = round(subtotal_inr * 0.05)
+        total_inr = subtotal_inr + delivery_fee_inr + handling_fee_inr + tax_inr
+        order_id = f"BLK-{uuid.uuid4().hex[:8].upper()}"
         created_at = datetime.now(timezone.utc).isoformat()
 
         conn.execute(
             """
             INSERT INTO orders (
                 order_id, customer_name, customer_email, shipping_address,
-                payment_method, items_json, subtotal_inr, tax_inr,
-                total_inr, neucoins_earned, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                payment_method, items_json, subtotal_inr, delivery_fee_inr,
+                handling_fee_inr, tax_inr, total_inr, eta_mins, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 order_id,
@@ -332,9 +392,11 @@ def create_order(
                 payment_method,
                 json.dumps(resolved_items),
                 subtotal_inr,
+                delivery_fee_inr,
+                handling_fee_inr,
                 tax_inr,
                 total_inr,
-                neucoins_earned,
+                eta_mins,
                 "CONFIRMED",
                 created_at,
             ),
@@ -348,9 +410,11 @@ def create_order(
         "payment_method": payment_method,
         "items": resolved_items,
         "subtotal_inr": subtotal_inr,
+        "delivery_fee_inr": delivery_fee_inr,
+        "handling_fee_inr": handling_fee_inr,
         "tax_inr": tax_inr,
         "total_inr": total_inr,
-        "neucoins_earned": neucoins_earned,
+        "eta_mins": eta_mins,
         "currency": "INR",
         "status": "CONFIRMED",
         "created_at": created_at,

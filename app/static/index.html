@@ -3,20 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Balla Neu | Super Store</title>
+  <title>BallaBlink | Delivery in 10 Minutes</title>
   <style>
     :root {
-      --neu-deep: #1a0838;
-      --neu-purple: #3b0f75;
-      --neu-violet: #6d28d9;
-      --neu-magenta: #d91b7a;
-      --neu-gold: #f59e0b;
-      --neu-mint: #059669;
-      --bg: #f4f2f8;
+      --blink-yellow: #f8cb46;
+      --blink-green: #0c831f;
+      --blink-green-soft: #f0fdf4;
+      --swiggy-orange: #fc8019;
+      --bg: #f5f6f8;
       --card: #ffffff;
-      --text: #181028;
-      --muted: #645a7a;
-      --border: #e6e1f0;
+      --text: #1c1c1c;
+      --muted: #666c75;
+      --border: #e5e7eb;
       --danger: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,284 +22,297 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.4;
+      padding-bottom: 5.5rem;
     }
     header {
       position: sticky; top: 0; z-index: 30;
-      background: linear-gradient(135deg, var(--neu-deep) 0%, var(--neu-purple) 58%, #5b189a 100%);
-      color: #ffffff;
-      box-shadow: 0 6px 24px rgba(26, 8, 56, 0.25);
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
     }
     .header-inner {
-      max-width: 1240px; margin: 0 auto; padding: 0.9rem 1.25rem;
+      max-width: 1260px; margin: 0 auto; padding: 0.75rem 1.15rem;
       display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem;
     }
-    .brand { display: flex; align-items: center; gap: 0.65rem; margin-right: auto; }
-    .neu-logo {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: linear-gradient(135deg, #f43f5e, #a855f7, #38bdf8);
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 1.15rem; letter-spacing: -0.04em;
-      box-shadow: 0 4px 12px rgba(217, 27, 122, 0.45);
+    .brand-group { display: flex; align-items: center; gap: 0.9rem; }
+    .logo-box {
+      display: inline-flex; align-items: center; padding: 0.35rem 0.65rem;
+      border-radius: 12px; background: var(--blink-yellow);
+      font-weight: 900; font-size: 1.2rem; letter-spacing: -0.04em; color: #111111;
     }
-    .brand-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
-    .brand-sub { font-size: 0.7rem; color: #d8b4fe; font-family: monospace; display: block; }
-    .search-wrap {
-      flex: 1 1 300px; max-width: 460px; position: relative;
+    .logo-box span { color: var(--blink-green); }
+    .delivery-loc {
+      border-left: 1px solid var(--border); padding-left: 0.9rem; cursor: pointer;
     }
+    .delivery-eta { font-size: 0.96rem; font-weight: 800; color: var(--text); }
+    .delivery-addr { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 0.3rem; }
+    .env-tag {
+      font-size: 0.68rem; font-family: monospace; color: var(--muted);
+      background: #f3f4f6; padding: 0.1rem 0.4rem; border-radius: 6px;
+    }
+    .search-wrap { flex: 1 1 280px; }
     .search-box {
-      width: 100%; border: none; border-radius: 999px;
-      padding: 0.65rem 1.1rem; font-size: 0.92rem;
-      background: #ffffff; color: var(--text);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      padding: 0.68rem 1rem; font-size: 0.92rem;
+      background: #f8f9fa; color: var(--text);
     }
-    .search-box:focus { outline: 2px solid #f472b6; }
+    .search-box:focus { outline: 2px solid var(--blink-green); background: #ffffff; }
     .nav-actions { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
-    .coin-pill {
-      display: inline-flex; align-items: center; gap: 0.35rem;
-      background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 0.42rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+    button { cursor: pointer; border: none; font-weight: 700; transition: 0.14s ease; }
+    .btn-orange {
+      background: var(--swiggy-orange); color: #ffffff;
+      padding: 0.58rem 0.95rem; border-radius: 10px; font-size: 0.84rem;
     }
-    .coin-dot {
-      width: 16px; height: 16px; border-radius: 50%;
-      background: linear-gradient(135deg, #fde047, #f59e0b);
-      color: #451a03; font-size: 0.65rem; font-weight: 900;
-      display: inline-flex; align-items: center; justify-content: center;
+    .btn-orange:hover { filter: brightness(0.95); }
+    .btn-light {
+      background: #f3f4f6; color: var(--text);
+      padding: 0.58rem 0.9rem; border-radius: 10px; font-size: 0.84rem;
     }
-    button {
-      cursor: pointer; border: none; font-weight: 700; transition: 0.16s ease;
+    .btn-light:hover { background: #e5e7eb; }
+    .btn-cart-top {
+      background: var(--blink-green); color: #ffffff;
+      padding: 0.58rem 1rem; border-radius: 10px; font-size: 0.86rem;
+      display: inline-flex; align-items: center; gap: 0.4rem;
     }
-    .btn-magenta {
-      background: linear-gradient(135deg, var(--neu-magenta), #9333ea);
-      color: #ffffff; padding: 0.52rem 0.95rem; border-radius: 999px; font-size: 0.85rem;
-      box-shadow: 0 4px 12px rgba(217, 27, 122, 0.35);
-    }
-    .btn-magenta:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn-ghost {
-      background: rgba(255, 255, 255, 0.14); color: #ffffff;
-      padding: 0.52rem 0.9rem; border-radius: 999px; font-size: 0.85rem;
-    }
-    .btn-ghost:hover { background: rgba(255, 255, 255, 0.24); }
-    .btn-white {
-      background: #ffffff; color: var(--neu-purple);
-      padding: 0.52rem 1rem; border-radius: 999px; font-size: 0.85rem;
-    }
-    .btn-white:hover { background: #f3e8ff; }
+    .btn-cart-top:hover { filter: brightness(0.94); }
 
-    main { max-width: 1240px; margin: 0 auto; padding: 1.4rem 1.25rem 4rem; }
+    main { max-width: 1260px; margin: 0 auto; padding: 1.2rem 1.15rem; }
 
-    .hero {
-      background: linear-gradient(125deg, #250b52 0%, #581c87 52%, #be185d 100%);
-      border-radius: 22px; padding: 1.75rem 2rem; color: #ffffff;
+    .hero-banner {
+      background: linear-gradient(115deg, #0b6e1c 0%, #15803d 55%, #f59e0b 140%);
+      border-radius: 20px; padding: 1.5rem 1.8rem; color: #ffffff;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 1.25rem; margin-bottom: 1.5rem;
-      box-shadow: 0 12px 30px rgba(59, 15, 117, 0.2);
+      gap: 1rem; margin-bottom: 1.25rem;
+      box-shadow: 0 10px 24px rgba(12, 131, 31, 0.18);
     }
-    .hero-tag {
-      display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;
-      text-transform: uppercase; background: rgba(255, 255, 255, 0.16);
-      padding: 0.25rem 0.65rem; border-radius: 999px; margin-bottom: 0.65rem;
+    .hero-pill {
+      display: inline-block; background: var(--blink-yellow); color: #111111;
+      font-size: 0.72rem; font-weight: 900; text-transform: uppercase;
+      padding: 0.22rem 0.6rem; border-radius: 999px; margin-bottom: 0.5rem;
     }
-    .hero h2 { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
-    .hero p { color: #f3e8ff; font-size: 0.94rem; max-width: 560px; }
-    .hero-stats {
-      display: flex; gap: 0.85rem; flex-wrap: wrap;
+    .hero-banner h1 { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 0.25rem; }
+    .hero-banner p { font-size: 0.92rem; color: #ecfdf5; max-width: 560px; }
+    .hero-pills { display: flex; gap: 0.65rem; flex-wrap: wrap; }
+    .mini-promo {
+      background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px; padding: 0.7rem 1rem; min-width: 130px;
     }
-    .stat-box {
-      background: rgba(255, 255, 255, 0.13); backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 16px; padding: 0.85rem 1.15rem; min-width: 125px; text-align: center;
-    }
-    .stat-num { font-size: 1.35rem; font-weight: 800; }
-    .stat-lbl { font-size: 0.75rem; color: #e9d5ff; }
+    .mini-promo strong { display: block; font-size: 1.15rem; }
+    .mini-promo span { font-size: 0.75rem; color: #dcfce7; }
 
     .cat-strip {
-      display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.4rem; margin-bottom: 1.35rem;
+      display: flex; gap: 0.65rem; overflow-x: auto; padding-bottom: 0.45rem; margin-bottom: 1.25rem;
     }
-    .cat-pill {
-      white-space: nowrap; background: #ffffff; color: var(--muted);
-      border: 1px solid var(--border); padding: 0.55rem 1.05rem;
-      border-radius: 999px; font-size: 0.86rem; font-weight: 700;
-      box-shadow: 0 2px 6px rgba(26, 8, 56, 0.04);
+    .cat-tile {
+      white-space: nowrap; background: #ffffff; color: var(--text);
+      border: 1.5px solid var(--border); padding: 0.55rem 1rem;
+      border-radius: 14px; font-size: 0.85rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 0.4rem;
     }
-    .cat-pill.active {
-      background: var(--neu-purple); color: #ffffff; border-color: var(--neu-purple);
-      box-shadow: 0 4px 12px rgba(59, 15, 117, 0.25);
+    .cat-tile.active {
+      background: var(--blink-green-soft); color: var(--blink-green);
+      border-color: var(--blink-green);
     }
 
     .section-head {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 1rem; gap: 0.75rem; flex-wrap: wrap;
+      margin-bottom: 0.9rem; gap: 0.75rem; flex-wrap: wrap;
     }
-    .section-head h3 { font-size: 1.15rem; font-weight: 800; }
+    .section-head h2 { font-size: 1.15rem; font-weight: 800; }
 
     .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.2rem;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 0.95rem;
     }
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
-      box-shadow: 0 4px 18px rgba(33, 12, 74, 0.06);
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      border-radius: 16px; padding: 0.75rem; display: flex; flex-direction: column;
+      gap: 0.4rem; position: relative;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
-    .card:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(59, 15, 117, 0.12); }
-    .card-media {
-      height: 180px; background: linear-gradient(145deg, #f5f0ff, #fdf2f8);
-      position: relative; display: flex; align-items: center; justify-content: center;
-      overflow: hidden; border-bottom: 1px solid var(--border);
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08); }
+    .off-ribbon {
+      position: absolute; top: 0.55rem; left: 0.55rem; z-index: 2;
+      background: #2563eb; color: #ffffff; font-size: 0.68rem; font-weight: 900;
+      padding: 0.18rem 0.45rem; border-radius: 6px;
     }
-    .card-media img { width: 100%; height: 100%; object-fit: cover; }
-    .disc-badge {
-      position: absolute; top: 0.7rem; left: 0.7rem;
-      background: var(--neu-magenta); color: #ffffff;
-      font-size: 0.72rem; font-weight: 800; padding: 0.2rem 0.55rem; border-radius: 999px;
+    .card-img {
+      height: 132px; border-radius: 12px; background: #f8fafc;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
     }
-    .stock-badge {
-      position: absolute; top: 0.7rem; right: 0.7rem;
-      font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.92);
+    .card-img img { width: 100%; height: 100%; object-fit: cover; }
+    .eta-pill {
+      display: inline-flex; align-items: center; gap: 0.25rem; width: fit-content;
+      background: #f3f4f6; color: #374151; font-size: 0.68rem; font-weight: 800;
+      padding: 0.14rem 0.45rem; border-radius: 6px;
     }
-    .stock-ok { color: var(--neu-mint); }
-    .stock-low { color: #b45309; }
-    .stock-out { color: var(--danger); }
+    .card-name {
+      font-size: 0.9rem; font-weight: 800; color: var(--text);
+      min-height: 2.4em; display: -webkit-box; -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-unit { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .card-bottom {
+      margin-top: auto; padding-top: 0.45rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.4rem;
+    }
+    .price-now { font-size: 0.96rem; font-weight: 800; color: var(--text); display: block; }
+    .price-mrp { font-size: 0.76rem; color: var(--muted); text-decoration: line-through; }
 
-    .card-body { padding: 1.05rem; display: flex; flex-direction: column; flex: 1; gap: 0.4rem; }
-    .card-meta {
-      display: flex; justify-content: space-between; font-size: 0.72rem;
-      font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--neu-violet);
+    .btn-add {
+      min-width: 78px; height: 34px; border-radius: 9px;
+      border: 1.5px solid var(--blink-green); background: var(--blink-green-soft);
+      color: var(--blink-green); font-size: 0.82rem; font-weight: 800;
     }
-    .sku-lbl { color: var(--muted); font-family: monospace; }
-    .card-title { font-size: 1.02rem; font-weight: 800; color: var(--text); }
-    .card-desc { font-size: 0.84rem; color: var(--muted); flex: 1; }
-    .neucoin-strip {
-      display: inline-flex; align-items: center; gap: 0.35rem; width: fit-content;
-      background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 700;
-      padding: 0.2rem 0.55rem; border-radius: 8px; margin-top: 0.2rem;
+    .btn-add:hover { background: var(--blink-green); color: #ffffff; }
+    .btn-add:disabled { border-color: #d1d5db; background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+
+    .stepper {
+      min-width: 78px; height: 34px; border-radius: 9px;
+      background: var(--blink-green); color: #ffffff;
+      display: inline-flex; align-items: center; justify-content: space-between;
+      padding: 0 0.2rem; font-size: 0.85rem; font-weight: 800;
     }
-    .price-row {
-      display: flex; align-items: baseline; gap: 0.5rem; margin-top: 0.35rem;
+    .stepper button {
+      width: 24px; height: 28px; background: transparent; color: #ffffff;
+      font-size: 1rem; font-weight: 900; border-radius: 6px;
     }
-    .price-now { font-size: 1.2rem; font-weight: 800; color: var(--text); }
-    .price-mrp { font-size: 0.85rem; color: var(--muted); text-decoration: line-through; }
-    .btn-add-cart {
-      width: 100%; margin-top: 0.6rem; padding: 0.65rem; border-radius: 12px;
-      background: linear-gradient(135deg, var(--neu-purple), var(--neu-violet));
-      color: #ffffff; font-size: 0.9rem;
+    .stepper button:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .floating-bar {
+      position: fixed; bottom: 0.95rem; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 1.5rem); max-width: 680px; z-index: 35;
+      background: var(--blink-green); color: #ffffff; border-radius: 16px;
+      padding: 0.8rem 1.15rem; display: none; align-items: center; justify-content: space-between;
+      box-shadow: 0 10px 28px rgba(12, 131, 31, 0.35); cursor: pointer;
     }
-    .btn-add-cart:hover { filter: brightness(1.08); }
-    .btn-add-cart:disabled { opacity: 0.45; cursor: not-allowed; }
+    .floating-bar.show { display: flex; }
+    .bar-sub { font-size: 0.76rem; color: #dcfce7; display: block; }
 
     .overlay {
-      position: fixed; inset: 0; background: rgba(24, 16, 40, 0.55);
-      backdrop-filter: blur(3px); display: none; justify-content: flex-end; z-index: 50;
+      position: fixed; inset: 0; background: rgba(17, 24, 39, 0.55);
+      backdrop-filter: blur(2px); display: none; justify-content: flex-end; z-index: 50;
     }
     .overlay.open { display: flex; }
     .drawer {
-      width: 100%; max-width: 470px; background: #ffffff; height: 100%;
-      display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(26, 8, 56, 0.2);
+      width: 100%; max-width: 460px; background: #ffffff; height: 100%;
+      display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0, 0, 0, 0.18);
     }
     .drawer-header {
-      padding: 1.05rem 1.25rem; border-bottom: 1px solid var(--border);
+      padding: 1rem 1.2rem; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      background: linear-gradient(135deg, var(--neu-deep), var(--neu-purple)); color: #ffffff;
+      background: #ffffff;
     }
     .drawer-body {
-      padding: 1.15rem 1.25rem; overflow-y: auto; flex: 1;
-      display: flex; flex-direction: column; gap: 0.85rem;
+      padding: 1rem 1.2rem; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 0.85rem; background: #f8f9fa;
     }
     .drawer-footer {
-      padding: 1rem 1.25rem; border-top: 1px solid var(--border); background: #faf8fc;
+      padding: 0.95rem 1.2rem; border-top: 1px solid var(--border); background: #ffffff;
     }
-    .tabs { display: flex; gap: 0.5rem; margin-bottom: 0.3rem; }
+    .box {
+      background: #ffffff; border: 1px solid var(--border);
+      border-radius: 14px; padding: 0.9rem;
+    }
+    .tabs { display: flex; gap: 0.45rem; }
     .tab-btn {
-      flex: 1; padding: 0.55rem; border-radius: 10px; font-size: 0.85rem;
-      background: var(--bg); color: var(--muted);
+      flex: 1; padding: 0.55rem; border-radius: 10px; font-size: 0.84rem;
+      background: #e5e7eb; color: #374151;
     }
-    .tab-btn.active { background: var(--neu-purple); color: #ffffff; }
+    .tab-btn.active { background: var(--blink-green); color: #ffffff; }
 
-    label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 0.22rem; }
+    label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 0.2rem; }
     input, textarea, select {
       width: 100%; background: #ffffff; color: var(--text);
-      border: 1px solid #d4cce2; border-radius: 10px;
-      padding: 0.58rem 0.75rem; font-size: 0.9rem; margin-bottom: 0.7rem;
+      border: 1px solid #d1d5db; border-radius: 10px;
+      padding: 0.56rem 0.75rem; font-size: 0.88rem; margin-bottom: 0.65rem;
     }
-    input:focus, textarea:focus, select:focus { outline: 2px solid #a855f7; border-color: transparent; }
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--blink-green); border-color: transparent; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 
     .preview-box {
-      height: 110px; border-radius: 12px; border: 1px dashed #c4b5fd;
-      background: #faf5ff; display: flex; align-items: center; justify-content: center;
-      overflow: hidden; margin-bottom: 0.75rem; color: var(--muted); font-size: 0.82rem;
+      height: 100px; border-radius: 10px; border: 1px dashed #9ca3af;
+      background: #f9fafb; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; margin-bottom: 0.7rem; color: var(--muted); font-size: 0.8rem;
     }
     .preview-box img { width: 100%; height: 100%; object-fit: cover; }
 
     .list-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
-      padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: #faf8fc;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.65rem;
+      padding: 0.65rem 0; border-bottom: 1px solid #f1f5f9;
     }
-    .qty-controls { display: flex; align-items: center; gap: 0.4rem; }
-    .qty-btn {
-      width: 28px; height: 28px; border-radius: 8px;
-      background: #ede9fe; color: var(--neu-purple); font-weight: 800;
+    .list-row:last-child { border-bottom: none; }
+    .btn-primary {
+      width: 100%; padding: 0.72rem; border-radius: 12px;
+      background: var(--blink-green); color: #ffffff; font-size: 0.92rem;
     }
-    .btn-sm { padding: 0.35rem 0.65rem; border-radius: 8px; font-size: 0.76rem; }
-    .btn-edit { background: #ede9fe; color: var(--neu-purple); }
+    .btn-primary:hover { filter: brightness(0.95); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 0.34rem 0.65rem; border-radius: 8px; font-size: 0.75rem; }
+    .btn-edit { background: #e0f2fe; color: #0369a1; }
     .btn-del { background: #fee2e2; color: var(--danger); }
 
-    .summary-line { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 0.3rem; }
-    .summary-total { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 800; margin-top: 0.5rem; }
-    .alert { padding: 0.75rem; border-radius: 10px; font-size: 0.86rem; }
+    .bill-line { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); margin-bottom: 0.32rem; }
+    .bill-total { display: flex; justify-content: space-between; font-size: 1.04rem; font-weight: 800; padding-top: 0.45rem; border-top: 1px dashed var(--border); }
+    .alert { padding: 0.75rem; border-radius: 12px; font-size: 0.84rem; }
     .alert-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .alert-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .toast {
-      position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 70;
-      background: var(--neu-deep); color: #ffffff; font-weight: 700;
-      padding: 0.7rem 1.1rem; border-radius: 12px; display: none;
-      box-shadow: 0 8px 24px rgba(26, 8, 56, 0.35);
+      position: fixed; top: 4.8rem; right: 1.15rem; z-index: 70;
+      background: #111827; color: #ffffff; font-weight: 700; font-size: 0.84rem;
+      padding: 0.62rem 1rem; border-radius: 10px; display: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
     }
   </style>
 </head>
 <body>
   <header>
     <div class="header-inner">
-      <div class="brand">
-        <div class="neu-logo">N</div>
-        <div>
-          <span class="brand-title">Balla Neu</span>
-          <span id="envBadge" class="brand-sub">loading...</span>
+      <div class="brand-group">
+        <div class="logo-box">balla<span>blink</span></div>
+        <div class="delivery-loc" onclick="changeLocation()">
+          <div class="delivery-eta">Delivery in 10 minutes</div>
+          <div class="delivery-addr">
+            <span id="locText">Home - Bhimavaram, AP</span>
+            <span id="envBadge" class="env-tag">...</span>
+          </div>
         </div>
       </div>
+
       <div class="search-wrap">
-        <input id="searchInput" class="search-box" type="search" placeholder="Search products, brands, categories, SKU..." oninput="loadProducts()" />
+        <input id="searchInput" class="search-box" type="search" placeholder='Search "milk", "bread", "chips", "tomato"...' oninput="loadProducts()" />
       </div>
+
       <div class="nav-actions">
-        <span class="coin-pill"><span class="coin-dot">N</span> <span id="neuCoinsTotal">0</span> NeuCoins</span>
-        <button class="btn-magenta" onclick="openStudio('add')">+ Add Product</button>
-        <button class="btn-ghost" onclick="openOrders()">Orders</button>
-        <button class="btn-white" onclick="openCart()">Cart (<span id="cartCount">0</span>)</button>
+        <button class="btn-orange" onclick="openStudio('add')">+ Add Item</button>
+        <button class="btn-light" onclick="openOrders()">Orders</button>
+        <button class="btn-cart-top" onclick="openCart()">
+          Cart (<span id="cartCountTop">0</span>) &bull; <span id="cartTotalTop">Rs. 0</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="hero">
+    <section class="hero-banner">
       <div>
-        <span class="hero-tag">NeuPass Rewards &bull; Live Storefront</span>
-        <h2>Shop &amp; Launch Your Own Products</h2>
-        <p>Browse curated electronics and hardware, earn 5% NeuCoins on every order, or open Product Studio to publish your own catalog items instantly.</p>
+        <span class="hero-pill">Instant Dark Store &bull; Instamart Style</span>
+        <h1>Groceries &amp; Daily Essentials in 10 Mins</h1>
+        <p>Fresh vegetables, dairy, snacks, and cold drinks delivered from your local dark store. Free delivery on orders Rs. 199 &amp; above.</p>
       </div>
-      <div class="hero-stats">
-        <div class="stat-box">
-          <div id="statProducts" class="stat-num">0</div>
-          <div class="stat-lbl">Live Products</div>
+      <div class="hero-pills">
+        <div class="mini-promo">
+          <strong id="statItems">0</strong>
+          <span>Items in Stock</span>
         </div>
-        <div class="stat-box">
-          <div id="statCategories" class="stat-num">0</div>
-          <div class="stat-lbl">Categories</div>
+        <div class="mini-promo">
+          <strong>FREE</strong>
+          <span>Delivery Rs. 199+</span>
         </div>
-        <div class="stat-box">
-          <div class="stat-num">5%</div>
-          <div class="stat-lbl">NeuCoins Back</div>
+        <div class="mini-promo">
+          <strong>10 min</strong>
+          <span>Avg. Dispatch</span>
         </div>
       </div>
     </section>
@@ -309,128 +320,160 @@
     <div id="categoryBar" class="cat-strip"></div>
 
     <div class="section-head">
-      <h3 id="gridTitle">All Products</h3>
-      <button class="btn-magenta" onclick="openStudio('manage')">Manage My Catalog</button>
+      <h2 id="gridTitle">Bestsellers Near You</h2>
+      <button class="btn-light" onclick="openStudio('manage')">Manage Dark Store Inventory</button>
     </div>
 
     <div id="productGrid" class="grid"></div>
   </main>
 
-  <!-- Product Studio Drawer (Add / Edit / Delete Own Products) -->
+  <!-- Sticky Blinkit/Swiggy Floating Cart Bar -->
+  <div id="floatingBar" class="floating-bar" onclick="openCart()">
+    <div>
+      <strong id="barTitle">0 items | Rs. 0</strong>
+      <span id="barSub" class="bar-sub">Add Rs. 199 for FREE delivery</span>
+    </div>
+    <strong>View Cart &rarr;</strong>
+  </div>
+
+  <!-- Dark Store Studio Drawer (Add / Edit / Delete Own Products) -->
   <div id="studioOverlay" class="overlay" onclick="if(event.target===this) closeStudio()">
     <div class="drawer">
       <div class="drawer-header">
-        <h2>Product Studio</h2>
-        <button class="btn-ghost" onclick="closeStudio()">Close</button>
+        <h3>Dark Store Inventory</h3>
+        <button class="btn-light" onclick="closeStudio()">Close</button>
       </div>
       <div class="drawer-body">
         <div class="tabs">
-          <button id="tabAdd" class="tab-btn active" onclick="switchStudioTab('add')">Add / Edit Product</button>
-          <button id="tabManage" class="tab-btn" onclick="switchStudioTab('manage')">Manage Catalog</button>
+          <button id="tabAdd" class="tab-btn active" onclick="switchStudioTab('add')">Add / Edit Item</button>
+          <button id="tabManage" class="tab-btn" onclick="switchStudioTab('manage')">All Items</button>
         </div>
         <div id="studioStatus"></div>
 
-        <form id="productForm" onsubmit="saveProduct(event)">
+        <form id="productForm" class="box" onsubmit="saveProduct(event)">
           <input type="hidden" id="prodId" value="" />
           <div class="two-col">
             <div>
               <label for="prodSku">SKU Code</label>
-              <input id="prodSku" required minlength="2" placeholder="SKU-901" />
+              <input id="prodSku" required minlength="2" placeholder="GRO-701" />
             </div>
             <div>
-              <label for="prodCategory">Category (Type any)</label>
-              <input id="prodCategory" required minlength="2" list="catSuggestions" placeholder="Electronics, Fashion..." />
+              <label for="prodCategory">Aisle / Category</label>
+              <input id="prodCategory" required minlength="2" list="catSuggestions" placeholder="Dairy & Bread" />
               <datalist id="catSuggestions">
-                <option value="Electronics"></option>
-                <option value="Sensors"></option>
-                <option value="Gateways"></option>
-                <option value="Fashion"></option>
-                <option value="Groceries"></option>
-                <option value="Home &amp; Kitchen"></option>
-                <option value="Accessories"></option>
+                <option value="Dairy &amp; Bread"></option>
+                <option value="Fruits &amp; Veg"></option>
+                <option value="Munchies"></option>
+                <option value="Cold Drinks"></option>
+                <option value="Instant Food"></option>
+                <option value="Atta &amp; Rice"></option>
+                <option value="Household"></option>
+                <option value="Personal Care"></option>
               </datalist>
             </div>
           </div>
 
-          <label for="prodName">Product Name</label>
-          <input id="prodName" required minlength="2" placeholder="Smart Wireless Earbuds Pro" />
+          <label for="prodName">Item Name</label>
+          <input id="prodName" required minlength="2" placeholder="Fresh Alphonso Mangoes" />
 
-          <label for="prodDesc">Description</label>
-          <textarea id="prodDesc" rows="2" required minlength="4" placeholder="Key highlights, warranty, specifications..."></textarea>
+          <div class="two-col">
+            <div>
+              <label for="prodUnit">Pack Size / Unit</label>
+              <input id="prodUnit" required placeholder="500 ml / 1 kg / Pack of 6" />
+            </div>
+            <div>
+              <label for="prodEta">Delivery ETA (mins)</label>
+              <input id="prodEta" type="number" min="5" max="60" required value="10" />
+            </div>
+          </div>
+
+          <label for="prodDesc">Short Description</label>
+          <textarea id="prodDesc" rows="2" required minlength="4" placeholder="Freshly sourced, hygienic pack..."></textarea>
 
           <div class="two-col">
             <div>
               <label for="prodPrice">Selling Price (INR)</label>
-              <input id="prodPrice" type="number" min="1" required placeholder="2499" />
+              <input id="prodPrice" type="number" min="1" required placeholder="99" />
             </div>
             <div>
               <label for="prodMrp">MRP (INR, optional)</label>
-              <input id="prodMrp" type="number" min="1" placeholder="3499" />
+              <input id="prodMrp" type="number" min="1" placeholder="125" />
             </div>
           </div>
 
           <div class="two-col">
             <div>
-              <label for="prodStock">Stock Quantity</label>
-              <input id="prodStock" type="number" min="0" required value="20" />
+              <label for="prodStock">Stock Qty</label>
+              <input id="prodStock" type="number" min="0" required value="30" />
             </div>
             <div>
               <label for="prodIcon">Fallback Icon</label>
               <select id="prodIcon">
-                <option value="product">Shopping Bag</option>
-                <option value="compute">Electronics / Compute</option>
-                <option value="sensor">Sensor / IoT</option>
-                <option value="gateway">Network / Gateway</option>
-                <option value="accessory">Power / Accessory</option>
+                <option value="produce">Fruits &amp; Veg</option>
+                <option value="dairy">Dairy / Milk</option>
+                <option value="bakery">Bread &amp; Bakery</option>
+                <option value="snack">Snacks &amp; Chips</option>
+                <option value="drink">Cold Drinks</option>
+                <option value="instant">Instant Food</option>
+                <option value="staple">Atta &amp; Staples</option>
+                <option value="household">Household</option>
               </select>
             </div>
           </div>
 
-          <label for="prodImage">Product Image URL (optional https://...)</label>
+          <label for="prodImage">Image URL (optional https://...)</label>
           <input id="prodImage" type="url" placeholder="https://images.unsplash.com/..." oninput="updateImagePreview()" />
           <div id="imagePreview" class="preview-box">Image preview appears here</div>
 
-          <button id="saveProdBtn" type="submit" class="btn-add-cart">Publish Product</button>
+          <button id="saveProdBtn" type="submit" class="btn-primary">Publish to Dark Store</button>
           <button id="cancelEditBtn" type="button" class="tab-btn" style="width:100%; margin-top:0.45rem; display:none;" onclick="resetProductForm()">Cancel Edit</button>
         </form>
 
-        <div id="manageList" style="display:none; flex-direction:column; gap:0.65rem;"></div>
+        <div id="manageList" class="box" style="display:none;"></div>
       </div>
     </div>
   </div>
 
-  <!-- Cart & Checkout Drawer -->
+  <!-- Cart & 10-Min Checkout Drawer -->
   <div id="cartOverlay" class="overlay" onclick="if(event.target===this) closeCart()">
     <div class="drawer">
       <div class="drawer-header">
-        <h2>Your Neu Cart</h2>
-        <button class="btn-ghost" onclick="closeCart()">Close</button>
+        <div>
+          <h3>My Cart</h3>
+          <span id="cartEtaSub" style="font-size:0.78rem; color:var(--blink-green); font-weight:700;">Delivery in 10 minutes</span>
+        </div>
+        <button class="btn-light" onclick="closeCart()">Close</button>
       </div>
       <div class="drawer-body">
         <div id="checkoutStatus"></div>
-        <div id="cartItems"></div>
-        <form id="checkoutForm" onsubmit="submitOrder(event)" style="display:none; margin-top:0.35rem;">
-          <h3 style="font-size:0.98rem; margin-bottom:0.65rem;">Delivery &amp; Payment</h3>
-          <label for="custName">Full Name</label>
+        <div id="freeDelBanner" class="alert alert-ok" style="display:none;"></div>
+        <div id="cartItems" class="box"></div>
+
+        <div id="billBox" class="box" style="display:none;">
+          <h4 style="font-size:0.9rem; margin-bottom:0.55rem;">Bill Details</h4>
+          <div class="bill-line"><span>Items Total</span><span id="subtotalText">Rs. 0</span></div>
+          <div class="bill-line"><span>Delivery Charge</span><span id="deliveryText">Rs. 25</span></div>
+          <div class="bill-line"><span>Handling Charge</span><span id="handlingText">Rs. 5</span></div>
+          <div class="bill-line"><span>GST (5%)</span><span id="taxText">Rs. 0</span></div>
+          <div class="bill-total"><span>Grand Total</span><span id="totalText">Rs. 0</span></div>
+        </div>
+
+        <form id="checkoutForm" class="box" onsubmit="submitOrder(event)" style="display:none;">
+          <h4 style="font-size:0.9rem; margin-bottom:0.6rem;">Delivery Details</h4>
+          <label for="custName">Your Name</label>
           <input id="custName" required minlength="2" placeholder="Suresh Varma" />
           <label for="custEmail">Email</label>
           <input id="custEmail" type="email" required placeholder="buyer@balla.world" />
-          <label for="custAddr">Delivery Address</label>
-          <textarea id="custAddr" rows="2" required minlength="5" placeholder="Bhimavaram, Andhra Pradesh"></textarea>
-          <label for="payMethod">Payment Method</label>
+          <label for="custAddr">Flat / Street Address</label>
+          <textarea id="custAddr" rows="2" required minlength="5" placeholder="Flat 302, Main Road, Bhimavaram"></textarea>
+          <label for="payMethod">Payment Mode</label>
           <select id="payMethod">
-            <option value="UPI">NeuPay UPI (Instant)</option>
+            <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
             <option value="CARD">Credit / Debit Card</option>
             <option value="COD">Cash on Delivery</option>
           </select>
-          <button id="placeOrderBtn" type="submit" class="btn-add-cart">Place Order</button>
+          <button id="placeOrderBtn" type="submit" class="btn-primary">Place Instant Order</button>
         </form>
-      </div>
-      <div class="drawer-footer">
-        <div class="summary-line"><span>Subtotal</span><span id="subtotalText">Rs. 0</span></div>
-        <div class="summary-line"><span>GST (18%)</span><span id="taxText">Rs. 0</span></div>
-        <div class="summary-line" style="color:#92400e; font-weight:700;"><span>NeuCoins You Earn</span><span id="earnCoinsText">0</span></div>
-        <div class="summary-total"><span>Total Payable</span><span id="totalText">Rs. 0</span></div>
       </div>
     </div>
   </div>
@@ -439,8 +482,8 @@
   <div id="ordersOverlay" class="overlay" onclick="if(event.target===this) closeOrders()">
     <div class="drawer">
       <div class="drawer-header">
-        <h2>My Orders</h2>
-        <button class="btn-ghost" onclick="closeOrders()">Close</button>
+        <h3>My Orders</h3>
+        <button class="btn-light" onclick="closeOrders()">Close</button>
       </div>
       <div id="ordersList" class="drawer-body"></div>
     </div>
@@ -449,18 +492,26 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    const FREE_DELIVERY_AT = 199;
+    const DELIVERY_FEE = 25;
+    const HANDLING_FEE = 5;
+
     let activeCategory = "All";
+    let categoryList = ["All"];
     let allProducts = [];
     let visibleProducts = [];
-    let cart = JSON.parse(localStorage.getItem("ballaneu_cart") || "[]");
-    let neuCoins = Number(localStorage.getItem("ballaneu_coins") || "0");
+    let cart = JSON.parse(localStorage.getItem("ballablink_cart") || "[]");
+    let savedLoc = localStorage.getItem("ballablink_loc") || "Home - Bhimavaram, AP";
 
     const ICONS = {
-      product: '<svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.6"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
-      sensor: '<svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
-      gateway: '<svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="1.6"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M16 16.5h2M8 13V6m8 7V8"/></svg>',
-      compute: '<svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v5m6-5v5M9 18v5m6-5v5M1 9h5m-5 6h5m12-6h5m-5 6h5"/></svg>',
-      accessory: '<svg width="58" height="58" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.6"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>'
+      produce: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.7"><path d="M12 20c4.5 0 8-3 8-7.5S16.5 6 12 6 4 8 4 12.5 7.5 20 12 20Z"/><path d="M12 6c0-2 1.5-3.5 3.5-3.5"/><path d="M9 3.5c1.5 0 3 1 3 2.5"/></svg>',
+      dairy: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="1.7"><path d="M8 2h8l1 4v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6l1-4Z"/><path d="M7 10h10"/><path d="M9 15h6"/></svg>',
+      bakery: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="1.7"><path d="M4 11a8 6 0 0 1 16 0v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7Z"/><path d="M8 11v9M16 11v9"/></svg>',
+      snack: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="1.7"><path d="M5 3h14l-1.5 18h-11L5 3Z"/><path d="M8 8h8M9 13h6"/></svg>',
+      drink: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="1.7"><path d="M9 2h6v3l2 4v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l2-4V2Z"/><path d="M7 13h10"/></svg>',
+      instant: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.7"><path d="M3 12h18a9 9 0 0 1-18 0Z"/><path d="M7 9V5m5 4V4m5 5V6"/></svg>',
+      staple: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#a16207" stroke-width="1.7"><path d="M6 7h12l1 13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>',
+      household: '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.7"><path d="M9 3h6v4l3 4v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9l3-4V3Z"/><path d="M12 13v4M10 15h4"/></svg>'
     };
 
     function escapeHtml(str) {
@@ -480,14 +531,52 @@
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.style.display = "block";
-      setTimeout(() => { el.style.display = "none"; }, 2200);
+      setTimeout(() => { el.style.display = "none"; }, 2000);
     }
 
-    function syncHeaderCounters() {
-      localStorage.setItem("ballaneu_cart", JSON.stringify(cart));
-      localStorage.setItem("ballaneu_coins", String(neuCoins));
-      document.getElementById("cartCount").textContent = cart.reduce((s, i) => s + i.quantity, 0);
-      document.getElementById("neuCoinsTotal").textContent = neuCoins.toLocaleString("en-IN");
+    function changeLocation() {
+      const next = prompt("Enter your delivery location:", savedLoc);
+      if (next && next.trim()) {
+        savedLoc = next.trim();
+        localStorage.setItem("ballablink_loc", savedLoc);
+        document.getElementById("locText").textContent = savedLoc;
+        document.getElementById("custAddr").value = savedLoc;
+      }
+    }
+
+    function getCartQty(productId) {
+      const item = cart.find(i => i.product_id === productId);
+      return item ? item.quantity : 0;
+    }
+
+    function computeBill() {
+      const count = cart.reduce((s, i) => s + i.quantity, 0);
+      const subtotal = cart.reduce((s, i) => s + i.price_inr * i.quantity, 0);
+      const delivery = subtotal === 0 ? 0 : (subtotal >= FREE_DELIVERY_AT ? 0 : DELIVERY_FEE);
+      const handling = subtotal === 0 ? 0 : HANDLING_FEE;
+      const tax = Math.round(subtotal * 0.05);
+      const total = subtotal + delivery + handling + tax;
+      return { count, subtotal, delivery, handling, tax, total };
+    }
+
+    function syncCartUi() {
+      localStorage.setItem("ballablink_cart", JSON.stringify(cart));
+      const bill = computeBill();
+      document.getElementById("cartCountTop").textContent = bill.count;
+      document.getElementById("cartTotalTop").textContent = formatInr(bill.subtotal);
+
+      const bar = document.getElementById("floatingBar");
+      if (bill.count > 0) {
+        bar.classList.add("show");
+        document.getElementById("barTitle").textContent =
+          `${bill.count} ${bill.count === 1 ? "item" : "items"} | ${formatInr(bill.subtotal)}`;
+        const remain = FREE_DELIVERY_AT - bill.subtotal;
+        document.getElementById("barSub").textContent = remain > 0
+          ? `Add ${formatInr(remain)} more for FREE delivery`
+          : "FREE delivery unlocked!";
+      } else {
+        bar.classList.remove("show");
+      }
     }
 
     async function loadVersion() {
@@ -500,25 +589,25 @@
       const res = await fetch("/api/products");
       const data = await res.json();
       allProducts = data.products;
-      const cats = Array.from(new Set(allProducts.map(p => p.category))).sort();
-      document.getElementById("statProducts").textContent = allProducts.length;
-      document.getElementById("statCategories").textContent = cats.length;
+      document.getElementById("statItems").textContent = allProducts.length;
 
-      if (activeCategory !== "All" && !cats.includes(activeCategory)) {
-        activeCategory = "All";
-      }
+      const cats = Array.from(new Set(allProducts.map(p => p.category))).sort();
+      categoryList = ["All", ...cats];
+      if (!categoryList.includes(activeCategory)) activeCategory = "All";
+
       const bar = document.getElementById("categoryBar");
-      bar.innerHTML = ["All", ...cats].map(c => `
-        <button class="cat-pill ${c === activeCategory ? "active" : ""}" onclick="selectCategory('${escapeHtml(c)}')">
+      bar.innerHTML = categoryList.map((c, idx) => `
+        <button class="cat-tile ${c === activeCategory ? "active" : ""}" onclick="selectCategoryByIndex(${idx})">
           ${escapeHtml(c)}
         </button>
       `).join("");
       renderManageList();
     }
 
-    function selectCategory(cat) {
-      activeCategory = cat;
-      document.getElementById("gridTitle").textContent = cat === "All" ? "All Products" : cat;
+    function selectCategoryByIndex(idx) {
+      activeCategory = categoryList[idx] || "All";
+      document.getElementById("gridTitle").textContent =
+        activeCategory === "All" ? "Bestsellers Near You" : activeCategory;
       loadAllMeta();
       loadProducts();
     }
@@ -537,165 +626,49 @@
     function renderProducts(products) {
       const grid = document.getElementById("productGrid");
       if (!products.length) {
-        grid.innerHTML = '<p style="color:var(--muted);">No products found. Click <strong>+ Add Product</strong> to publish your first item.</p>';
+        grid.innerHTML = '<p style="color:var(--muted);">No items match your search. Click <strong>+ Add Item</strong> to stock your dark store.</p>';
         return;
       }
       grid.innerHTML = products.map(p => {
         const mrp = p.mrp_inr || p.price_inr;
         const pct = mrp > p.price_inr ? Math.round(((mrp - p.price_inr) / mrp) * 100) : 0;
-        const stockClass = p.stock === 0 ? "stock-out" : p.stock <= 5 ? "stock-low" : "stock-ok";
-        const stockText = p.stock === 0 ? "Sold out" : `${p.stock} left`;
         const imgUrl = safeImageUrl(p.image_url);
         const visual = imgUrl
           ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" onerror="this.remove();" />`
-          : (ICONS[p.icon] || ICONS.product);
+          : (ICONS[p.icon] || ICONS.produce);
+        const qty = getCartQty(p.id);
+        let actionHtml = "";
+        if (p.stock === 0) {
+          actionHtml = '<button class="btn-add" disabled>OUT</button>';
+        } else if (qty > 0) {
+          actionHtml = `
+            <div class="stepper">
+              <button onclick="updateQty(${p.id}, -1)">-</button>
+              <span>${qty}</span>
+              <button onclick="updateQty(${p.id}, 1)">+</button>
+            </div>
+          `;
+        } else {
+          actionHtml = `<button class="btn-add" onclick="addToCart(${p.id})">ADD</button>`;
+        }
+
         return `
           <article class="card">
-            <div class="card-media">
-              ${pct > 0 ? `<span class="disc-badge">${pct}% OFF</span>` : ""}
-              <span class="stock-badge ${stockClass}">${stockText}</span>
-              ${visual}
-            </div>
-            <div class="card-body">
-              <div class="card-meta">
-                <span>${escapeHtml(p.category)}</span>
-                <span class="sku-lbl">${escapeHtml(p.sku)}</span>
-              </div>
-              <div class="card-title">${escapeHtml(p.name)}</div>
-              <p class="card-desc">${escapeHtml(p.description)}</p>
-              <div class="neucoin-strip"><span class="coin-dot">N</span> Earn ${p.neucoins} NeuCoins</div>
-              <div class="price-row">
+            ${pct > 0 ? `<span class="off-ribbon">${pct}% OFF</span>` : ""}
+            <div class="card-img">${visual}</div>
+            <span class="eta-pill">&#9889; ${p.delivery_mins || 10} MINS</span>
+            <div class="card-name">${escapeHtml(p.name)}</div>
+            <div class="card-unit">${escapeHtml(p.unit || "1 pack")} &bull; ${p.stock} left</div>
+            <div class="card-bottom">
+              <div>
                 <span class="price-now">${formatInr(p.price_inr)}</span>
                 ${mrp > p.price_inr ? `<span class="price-mrp">${formatInr(mrp)}</span>` : ""}
               </div>
-              <button class="btn-add-cart" ${p.stock === 0 ? "disabled" : ""} onclick="addToCart(${p.id})">
-                ${p.stock === 0 ? "Out of Stock" : "Add to Cart"}
-              </button>
+              ${actionHtml}
             </div>
           </article>
         `;
       }).join("");
-    }
-
-    function openStudio(tab) {
-      document.getElementById("studioStatus").innerHTML = "";
-      switchStudioTab(tab || "add");
-      document.getElementById("studioOverlay").classList.add("open");
-    }
-    function closeStudio() { document.getElementById("studioOverlay").classList.remove("open"); }
-
-    function switchStudioTab(tab) {
-      const isAdd = tab === "add";
-      document.getElementById("tabAdd").classList.toggle("active", isAdd);
-      document.getElementById("tabManage").classList.toggle("active", !isAdd);
-      document.getElementById("productForm").style.display = isAdd ? "block" : "none";
-      document.getElementById("manageList").style.display = isAdd ? "none" : "flex";
-      if (!isAdd) renderManageList();
-    }
-
-    function updateImagePreview() {
-      const url = safeImageUrl(document.getElementById("prodImage").value);
-      const box = document.getElementById("imagePreview");
-      box.innerHTML = url
-        ? `<img src="${escapeHtml(url)}" alt="Preview" onerror="this.parentElement.textContent='Invalid image URL';" />`
-        : "Image preview appears here";
-    }
-
-    function resetProductForm() {
-      document.getElementById("productForm").reset();
-      document.getElementById("prodId").value = "";
-      document.getElementById("saveProdBtn").textContent = "Publish Product";
-      document.getElementById("cancelEditBtn").style.display = "none";
-      updateImagePreview();
-    }
-
-    function startEditProduct(id) {
-      const prod = allProducts.find(p => p.id === id);
-      if (!prod) return;
-      document.getElementById("prodId").value = prod.id;
-      document.getElementById("prodSku").value = prod.sku;
-      document.getElementById("prodCategory").value = prod.category;
-      document.getElementById("prodName").value = prod.name;
-      document.getElementById("prodDesc").value = prod.description;
-      document.getElementById("prodPrice").value = prod.price_inr;
-      document.getElementById("prodMrp").value = prod.mrp_inr || prod.price_inr;
-      document.getElementById("prodStock").value = prod.stock;
-      document.getElementById("prodIcon").value = prod.icon || "product";
-      document.getElementById("prodImage").value = prod.image_url || "";
-      document.getElementById("saveProdBtn").textContent = "Save Changes";
-      document.getElementById("cancelEditBtn").style.display = "block";
-      updateImagePreview();
-      switchStudioTab("add");
-    }
-
-    async function saveProduct(event) {
-      event.preventDefault();
-      const status = document.getElementById("studioStatus");
-      status.innerHTML = "";
-      const editId = document.getElementById("prodId").value;
-      const mrpRaw = document.getElementById("prodMrp").value;
-      const payload = {
-        sku: document.getElementById("prodSku").value.trim(),
-        category: document.getElementById("prodCategory").value.trim(),
-        name: document.getElementById("prodName").value.trim(),
-        description: document.getElementById("prodDesc").value.trim(),
-        price_inr: Number(document.getElementById("prodPrice").value),
-        mrp_inr: mrpRaw ? Number(mrpRaw) : null,
-        stock: Number(document.getElementById("prodStock").value),
-        icon: document.getElementById("prodIcon").value,
-        image_url: document.getElementById("prodImage").value.trim()
-      };
-
-      const url = editId ? `/api/products/${editId}` : "/api/products";
-      const method = editId ? "PUT" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        status.innerHTML = `<div class="alert alert-err">${escapeHtml(data.detail || "Could not save product")}</div>`;
-        return;
-      }
-      resetProductForm();
-      status.innerHTML = `<div class="alert alert-ok">Saved <strong>${escapeHtml(data.name)}</strong> (${escapeHtml(data.sku)})</div>`;
-      showToast(editId ? "Product updated" : "Product published!");
-      await loadAllMeta();
-      await loadProducts();
-    }
-
-    async function removeProduct(id) {
-      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
-      if (!res.ok) {
-        showToast("Delete failed");
-        return;
-      }
-      cart = cart.filter(i => i.product_id !== id);
-      syncHeaderCounters();
-      showToast("Product removed");
-      await loadAllMeta();
-      await loadProducts();
-    }
-
-    function renderManageList() {
-      const list = document.getElementById("manageList");
-      if (!allProducts.length) {
-        list.innerHTML = '<p style="color:var(--muted);">Catalog is empty. Switch to Add Product to create one.</p>';
-        return;
-      }
-      list.innerHTML = allProducts.map(p => `
-        <div class="list-row">
-          <div>
-            <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(p.name)}</div>
-            <div style="font-size:0.78rem; color:var(--muted);">${escapeHtml(p.sku)} &bull; ${escapeHtml(p.category)} &bull; ${formatInr(p.price_inr)} &bull; Stock: ${p.stock}</div>
-          </div>
-          <div style="display:flex; gap:0.35rem;">
-            <button class="btn-sm btn-edit" onclick="startEditProduct(${p.id})">Edit</button>
-            <button class="btn-sm btn-del" onclick="removeProduct(${p.id})">Delete</button>
-          </div>
-        </div>
-      `).join("");
     }
 
     function addToCart(productId) {
@@ -704,63 +677,96 @@
       const existing = cart.find(i => i.product_id === productId);
       if (existing) {
         if (existing.quantity >= prod.stock) {
-          showToast("Max available stock reached");
+          showToast("Max dark store stock reached");
           return;
         }
         existing.quantity += 1;
       } else {
-        cart.push({ product_id: prod.id, name: prod.name, price_inr: prod.price_inr, quantity: 1 });
+        cart.push({
+          product_id: prod.id,
+          name: prod.name,
+          unit: prod.unit || "1 pack",
+          price_inr: prod.price_inr,
+          quantity: 1
+        });
       }
-      syncHeaderCounters();
-      showToast(`Added ${prod.name}`);
+      syncCartUi();
+      renderProducts(visibleProducts);
     }
 
     function updateQty(productId, delta) {
+      const prod = allProducts.find(p => p.id === productId);
       const idx = cart.findIndex(i => i.product_id === productId);
       if (idx === -1) return;
-      cart[idx].quantity += delta;
-      if (cart[idx].quantity <= 0) cart.splice(idx, 1);
-      syncHeaderCounters();
-      renderCart();
-    }
-
-    function renderCart() {
-      const container = document.getElementById("cartItems");
-      const form = document.getElementById("checkoutForm");
-      if (!cart.length) {
-        container.innerHTML = '<p style="color:var(--muted);">Your Neu Cart is empty.</p>';
-        form.style.display = "none";
-      } else {
-        container.innerHTML = cart.map(item => `
-          <div class="list-row">
-            <div>
-              <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(item.name)}</div>
-              <div style="font-size:0.8rem; color:var(--muted);">${formatInr(item.price_inr)} each</div>
-            </div>
-            <div class="qty-controls">
-              <button class="qty-btn" onclick="updateQty(${item.product_id}, -1)">-</button>
-              <span>${item.quantity}</span>
-              <button class="qty-btn" onclick="updateQty(${item.product_id}, 1)">+</button>
-            </div>
-          </div>
-        `).join("");
-        form.style.display = "block";
+      const next = cart[idx].quantity + delta;
+      if (prod && next > prod.stock) {
+        showToast("Max dark store stock reached");
+        return;
       }
-      const subtotal = cart.reduce((sum, i) => sum + i.price_inr * i.quantity, 0);
-      const tax = Math.round(subtotal * 0.18);
-      const coins = subtotal > 0 ? Math.max(1, Math.round(subtotal * 0.05)) : 0;
-      document.getElementById("subtotalText").textContent = formatInr(subtotal);
-      document.getElementById("taxText").textContent = formatInr(tax);
-      document.getElementById("earnCoinsText").textContent = `+${coins} NeuCoins`;
-      document.getElementById("totalText").textContent = formatInr(subtotal + tax);
+      if (next <= 0) cart.splice(idx, 1);
+      else cart[idx].quantity = next;
+
+      syncCartUi();
+      renderProducts(visibleProducts);
+      if (document.getElementById("cartOverlay").classList.contains("open")) {
+        renderCart();
+      }
     }
 
     function openCart() {
       document.getElementById("checkoutStatus").innerHTML = "";
+      if (!document.getElementById("custAddr").value) {
+        document.getElementById("custAddr").value = savedLoc;
+      }
       renderCart();
       document.getElementById("cartOverlay").classList.add("open");
     }
     function closeCart() { document.getElementById("cartOverlay").classList.remove("open"); }
+
+    function renderCart() {
+      const itemsBox = document.getElementById("cartItems");
+      const billBox = document.getElementById("billBox");
+      const form = document.getElementById("checkoutForm");
+      const banner = document.getElementById("freeDelBanner");
+      const bill = computeBill();
+
+      if (!cart.length) {
+        itemsBox.innerHTML = '<p style="color:var(--muted);">Your cart is empty. Tap ADD on any item to get started!</p>';
+        billBox.style.display = "none";
+        form.style.display = "none";
+        banner.style.display = "none";
+        return;
+      }
+
+      const remain = FREE_DELIVERY_AT - bill.subtotal;
+      banner.style.display = "block";
+      banner.textContent = remain > 0
+        ? `Add ${formatInr(remain)} more to unlock FREE delivery (save Rs. ${DELIVERY_FEE})`
+        : `Awesome! FREE delivery unlocked on this order.`;
+
+      itemsBox.innerHTML = cart.map(item => `
+        <div class="list-row">
+          <div>
+            <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(item.name)}</div>
+            <div style="font-size:0.76rem; color:var(--muted);">${escapeHtml(item.unit)} &bull; ${formatInr(item.price_inr)}</div>
+          </div>
+          <div class="stepper">
+            <button onclick="updateQty(${item.product_id}, -1)">-</button>
+            <span>${item.quantity}</span>
+            <button onclick="updateQty(${item.product_id}, 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("subtotalText").textContent = formatInr(bill.subtotal);
+      document.getElementById("deliveryText").textContent = bill.delivery === 0 ? "FREE" : formatInr(bill.delivery);
+      document.getElementById("handlingText").textContent = formatInr(bill.handling);
+      document.getElementById("taxText").textContent = formatInr(bill.tax);
+      document.getElementById("totalText").textContent = formatInr(bill.total);
+
+      billBox.style.display = "block";
+      form.style.display = "block";
+    }
 
     async function submitOrder(event) {
       event.preventDefault();
@@ -788,16 +794,15 @@
           statusBox.innerHTML = `<div class="alert alert-err">${escapeHtml(data.detail || "Order failed")}</div>`;
           return;
         }
-        neuCoins += Number(data.neucoins_earned || 0);
         cart = [];
-        syncHeaderCounters();
+        syncCartUi();
         renderCart();
         document.getElementById("checkoutForm").reset();
         statusBox.innerHTML = `
           <div class="alert alert-ok">
-            <strong>Order Confirmed: ${escapeHtml(data.order_id)}</strong><br/>
-            Total (${escapeHtml(data.payment_method)}): ${formatInr(data.total_inr)}<br/>
-            Earned: +${data.neucoins_earned} NeuCoins
+            <strong>Order Placed: ${escapeHtml(data.order_id)}</strong><br/>
+            Packing at Dark Store &bull; Arriving in <strong>${data.eta_mins || 10} mins</strong><br/>
+            Paid (${escapeHtml(data.payment_method)}): <strong>${formatInr(data.total_inr)}</strong>
           </div>
         `;
         await loadAllMeta();
@@ -805,6 +810,131 @@
       } finally {
         btn.disabled = false;
       }
+    }
+
+    function openStudio(tab) {
+      document.getElementById("studioStatus").innerHTML = "";
+      switchStudioTab(tab || "add");
+      document.getElementById("studioOverlay").classList.add("open");
+    }
+    function closeStudio() { document.getElementById("studioOverlay").classList.remove("open"); }
+
+    function switchStudioTab(tab) {
+      const isAdd = tab === "add";
+      document.getElementById("tabAdd").classList.toggle("active", isAdd);
+      document.getElementById("tabManage").classList.toggle("active", !isAdd);
+      document.getElementById("productForm").style.display = isAdd ? "block" : "none";
+      document.getElementById("manageList").style.display = isAdd ? "none" : "block";
+      if (!isAdd) renderManageList();
+    }
+
+    function updateImagePreview() {
+      const url = safeImageUrl(document.getElementById("prodImage").value);
+      const box = document.getElementById("imagePreview");
+      box.innerHTML = url
+        ? `<img src="${escapeHtml(url)}" alt="Preview" onerror="this.parentElement.textContent='Invalid image URL';" />`
+        : "Image preview appears here";
+    }
+
+    function resetProductForm() {
+      document.getElementById("productForm").reset();
+      document.getElementById("prodId").value = "";
+      document.getElementById("prodEta").value = "10";
+      document.getElementById("prodStock").value = "30";
+      document.getElementById("saveProdBtn").textContent = "Publish to Dark Store";
+      document.getElementById("cancelEditBtn").style.display = "none";
+      updateImagePreview();
+    }
+
+    function startEditProduct(id) {
+      const prod = allProducts.find(p => p.id === id);
+      if (!prod) return;
+      document.getElementById("prodId").value = prod.id;
+      document.getElementById("prodSku").value = prod.sku;
+      document.getElementById("prodCategory").value = prod.category;
+      document.getElementById("prodName").value = prod.name;
+      document.getElementById("prodUnit").value = prod.unit || "1 pack";
+      document.getElementById("prodEta").value = prod.delivery_mins || 10;
+      document.getElementById("prodDesc").value = prod.description;
+      document.getElementById("prodPrice").value = prod.price_inr;
+      document.getElementById("prodMrp").value = prod.mrp_inr || prod.price_inr;
+      document.getElementById("prodStock").value = prod.stock;
+      document.getElementById("prodIcon").value = prod.icon || "produce";
+      document.getElementById("prodImage").value = prod.image_url || "";
+      document.getElementById("saveProdBtn").textContent = "Save Item Changes";
+      document.getElementById("cancelEditBtn").style.display = "block";
+      updateImagePreview();
+      switchStudioTab("add");
+    }
+
+    async function saveProduct(event) {
+      event.preventDefault();
+      const status = document.getElementById("studioStatus");
+      status.innerHTML = "";
+      const editId = document.getElementById("prodId").value;
+      const mrpRaw = document.getElementById("prodMrp").value;
+      const payload = {
+        sku: document.getElementById("prodSku").value.trim(),
+        category: document.getElementById("prodCategory").value.trim(),
+        name: document.getElementById("prodName").value.trim(),
+        unit: document.getElementById("prodUnit").value.trim(),
+        delivery_mins: Number(document.getElementById("prodEta").value),
+        description: document.getElementById("prodDesc").value.trim(),
+        price_inr: Number(document.getElementById("prodPrice").value),
+        mrp_inr: mrpRaw ? Number(mrpRaw) : null,
+        stock: Number(document.getElementById("prodStock").value),
+        icon: document.getElementById("prodIcon").value,
+        image_url: document.getElementById("prodImage").value.trim()
+      };
+
+      const res = await fetch(editId ? `/api/products/${editId}` : "/api/products", {
+        method: editId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        status.innerHTML = `<div class="alert alert-err">${escapeHtml(data.detail || "Could not save item")}</div>`;
+        return;
+      }
+      resetProductForm();
+      status.innerHTML = `<div class="alert alert-ok">Live in Dark Store: <strong>${escapeHtml(data.name)}</strong> (${escapeHtml(data.unit)})</div>`;
+      showToast(editId ? "Item updated" : "Item added to store!");
+      await loadAllMeta();
+      await loadProducts();
+    }
+
+    async function removeProduct(id) {
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        showToast("Delete failed");
+        return;
+      }
+      cart = cart.filter(i => i.product_id !== id);
+      syncCartUi();
+      showToast("Item removed");
+      await loadAllMeta();
+      await loadProducts();
+    }
+
+    function renderManageList() {
+      const list = document.getElementById("manageList");
+      if (!allProducts.length) {
+        list.innerHTML = '<p style="color:var(--muted);">Dark store is empty. Add your first item.</p>';
+        return;
+      }
+      list.innerHTML = allProducts.map(p => `
+        <div class="list-row">
+          <div>
+            <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(p.name)}</div>
+            <div style="font-size:0.75rem; color:var(--muted);">${escapeHtml(p.unit)} &bull; ${escapeHtml(p.category)} &bull; ${formatInr(p.price_inr)} &bull; Stock: ${p.stock}</div>
+          </div>
+          <div style="display:flex; gap:0.35rem;">
+            <button class="btn-sm btn-edit" onclick="startEditProduct(${p.id})">Edit</button>
+            <button class="btn-sm btn-del" onclick="removeProduct(${p.id})">Delete</button>
+          </div>
+        </div>
+      `).join("");
     }
 
     async function openOrders() {
@@ -818,21 +948,22 @@
         return;
       }
       list.innerHTML = data.orders.map(o => `
-        <div class="list-row" style="flex-direction:column; align-items:stretch;">
-          <div style="display:flex; justify-content:space-between; font-weight:800;">
+        <div class="box">
+          <div style="display:flex; justify-content:space-between; font-weight:800; margin-bottom:0.25rem;">
             <span>${escapeHtml(o.order_id)}</span>
-            <span style="color:var(--neu-mint);">${escapeHtml(o.status)}</span>
+            <span style="color:var(--blink-green);">&#9889; ${o.eta_mins || 10} mins &bull; ${escapeHtml(o.status)}</span>
           </div>
-          <div style="font-size:0.8rem; color:var(--muted);">
-            ${escapeHtml(o.customer_name)} &bull; ${escapeHtml(o.payment_method)} &bull; ${formatInr(o.total_inr)} &bull; +${o.neucoins_earned || 0} NeuCoins
+          <div style="font-size:0.78rem; color:var(--muted); margin-bottom:0.35rem;">
+            ${escapeHtml(o.customer_name)} &bull; ${escapeHtml(o.payment_method)} &bull; ${formatInr(o.total_inr)}
           </div>
-          <div style="font-size:0.84rem;">${o.items.map(i => `${i.quantity}x ${escapeHtml(i.name)}`).join(", ")}</div>
+          <div style="font-size:0.84rem;">${o.items.map(i => `${i.quantity}x ${escapeHtml(i.name)} (${escapeHtml(i.unit || "")})`).join(", ")}</div>
         </div>
       `).join("");
     }
     function closeOrders() { document.getElementById("ordersOverlay").classList.remove("open"); }
 
-    syncHeaderCounters();
+    document.getElementById("locText").textContent = savedLoc;
+    syncCartUi();
     loadVersion();
     loadAllMeta().then(loadProducts);
   </script>
