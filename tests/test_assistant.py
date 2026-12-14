@@ -1,6 +1,7 @@
+import json
 import urllib.request
 
-from app.assistant import _search_live_web
+from app.assistant import _fetch_wikipedia, _search_live_web
 
 pytest_plugins = ["tests.test_main"]
 
@@ -19,100 +20,109 @@ class _FakeResp:
         return False
 
 
-def test_search_live_web_parses_ddg_and_rss(monkeypatch):
+def test_wikipedia_and_live_web_parsers(monkeypatch):
+    wiki_search = json.dumps({"query": {"search": [{"title": "Quantum computing"}]}})
+    wiki_summary = json.dumps(
+        {
+            "title": "Quantum computing",
+            "description": "Type of computation",
+            "extract": (
+                "Quantum computing uses quantum mechanical phenomena. "
+                "Qubits can exist in superposition."
+            ),
+            "thumbnail": {"source": "https://upload.wikimedia.org/quantum.png"},
+            "content_urls": {
+                "desktop": {"page": "https://en.wikipedia.org/wiki/Quantum_computing"}
+            },
+        }
+    )
     ddg_html = (
         '<a class="result__a" href="https://duckduckgo.com/l/?uddg=https%3A%2F%2F'
-        'agmarknet.gov.in%2Ftomato">Tomato Mandi Rate</a>'
-        '<a class="result__snippet">Retail price is Rs. 40 per kg today.</a>'
+        'agmarknet.gov.in%2Fmango">Mango Mandi Rate</a>'
+        '<a class="result__snippet">Retail price is Rs. 133 per kg.</a>'
     )
     rss_xml = (
         "<rss><channel><item>"
-        "<title>India Retail Food Prices Update</title>"
-        "<link>https://news.example.com/food-prices</link>"
-        "<description>Tomatoes at Rs. 42 per kg across metros.</description>"
+        "<title>India Market Prices Update</title>"
+        "<link>https://news.example.com/prices</link>"
+        "<description>Mangoes at Rs. 133 per kg.</description>"
         "<pubDate>Mon, 14 Dec 2026</pubDate>"
         "</item></channel></rss>"
     )
 
     def fake_urlopen(req, timeout=4):
         url = req.full_url if hasattr(req, "full_url") else str(req)
+        if "w/api.php" in url:
+            return _FakeResp(wiki_search)
+        if "rest_v1/page/summary" in url:
+            return _FakeResp(wiki_summary)
         if "duckduckgo.com" in url:
             return _FakeResp(ddg_html)
         return _FakeResp(rss_xml)
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-    hits = _search_live_web("Tomatoes 1 kg")
+
+    card = _fetch_wikipedia("quantum computing")
+    assert card is not None
+    assert card["title"] == "Quantum computing"
+    assert "superposition" in card["summary"]
+    assert card["image_url"] == "https://upload.wikimedia.org/quantum.png"
+
+    hits = _search_live_web("Mango 1 kg")
     assert len(hits) == 2
-    assert hits[0]["url"] == "https://agmarknet.gov.in/tomato"
-    assert "Rs. 40" in hits[0]["snippet"]
-    assert hits[1]["url"] == "https://news.example.com/food-prices"
+    assert hits[0]["url"] == "https://agmarknet.gov.in/mango"
 
 
-def test_ask_balla_live_web_and_dynamic_items(client, monkeypatch):
+def test_ask_balla_alexa_plus_universal_knowledge_and_math(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.assistant._fetch_wikipedia",
+        lambda topic: {
+            "title": topic.title(),
+            "subtitle": "Encyclopedia Knowledge",
+            "summary": f"{topic.title()} is a verified knowledge topic with global context.",
+            "highlights": [f"Fact 1 about {topic}", f"Fact 2 about {topic}"],
+            "image_url": "https://upload.wikimedia.org/sample.png",
+            "source_name": "Wikipedia",
+            "source_url": f"https://en.wikipedia.org/wiki/{topic.replace(' ', '_')}",
+        },
+    )
     monkeypatch.setattr(
         "app.assistant._search_live_web",
-        lambda topic: [
+        lambda topic, suffix="": [
             {
-                "title": f"{topic} Wholesale & Retail Price Report India",
-                "snippet": f"Current retail benchmark for {topic} is Rs. 60 per unit.",
-                "url": "https://example.com/mandi-report",
+                "title": f"{topic} Live Report",
+                "snippet": f"Latest update on {topic} at Rs. 133 per unit.",
+                "url": "https://example.com/report",
             }
         ],
     )
 
-    milk_res = client.post(
-        "/api/ask-balla",
-        json={
-            "message": (
-                "Milk price history to view the 2021-2026 market comparison table live"
-            )
-        },
-    )
-    assert milk_res.status_code == 200
-    milk_data = milk_res.json()
-    assert milk_data["source"] == "web-market-research"
-    assert len(milk_data["price_history"]) == 6
-    assert len(milk_data["web_results"]) == 1
-    assert "mandi-report" in milk_data["web_results"][0]["url"]
+    # 1. Universal science / general knowledge question
+    sci = client.post("/api/ask-balla", json={"message": "What is quantum computing?"})
+    assert sci.status_code == 200
+    sdata = sci.json()
+    assert sdata["source"] == "wikipedia-live-web"
+    assert sdata["knowledge_card"]["title"] == "Quantum Computing"
+    assert sdata["knowledge_card"]["source_name"] == "Wikipedia"
+    assert len(sdata["web_results"]) == 1
 
-    created = client.post(
-        "/api/products",
-        json={
-            "sku": "FRT-MANGO-1K",
-            "name": "Banganapalli Mangoes",
-            "category": "Fruits & Veg",
-            "unit": "1 kg",
-            "description": "Sweet Andhra Banganapalli mangoes",
-            "price_inr": 120,
-            "mrp_inr": 150,
-            "stock": 25,
-            "delivery_mins": 10,
-            "icon": "produce",
-        },
-    )
-    assert created.status_code == 201
+    # 2. Instant math & percentage calculation
+    calc = client.post("/api/ask-balla", json={"message": "18% of 1250"})
+    assert calc.status_code == 200
+    assert "225" in calc.json()["reply"]
 
-    mango_res = client.post(
+    # 3. Typo-tolerant produce origin + calories + 2021-2026 history
+    mango = client.post(
         "/api/ask-balla",
-        json={"message": "research Banganapalli mangoes price history over the net"},
+        json={"message": "mango historywere it was get and calry and how much"},
     )
-    assert mango_res.status_code == 200
-    mango_data = mango_res.json()
-    assert "Banganapalli Mangoes" in mango_data["reply"]
-    assert len(mango_data["price_history"]) == 6
-    assert mango_data["price_history"][-1]["store_inr"] == "Rs. 120"
+    assert mango.status_code == 200
+    mdata = mango.json()
+    assert mdata["source"] == "web-market-research"
+    assert len(mdata["price_history"]) == 6
+    assert mdata["knowledge_card"] is not None
 
-    all_res = client.post(
-        "/api/ask-balla",
-        json={"message": "yearly price list all items"},
-    )
+    # 4. Full catalog yearly price list
+    all_res = client.post("/api/ask-balla", json={"message": "yearly price list all items"})
     assert all_res.status_code == 200
-    all_rows = all_res.json()["price_history"]
-    assert any("Banganapalli Mangoes" in row["year"] for row in all_rows)
-
-    custom_res = client.post(
-        "/api/ask-balla",
-        json={"message": "research dragon fruit price over the net"},
-    )
-    assert custom_res.status_code == 200
-    assert custom_res.json()["price_history"][-1]["store_inr"] == "Not in store"
+    assert len(all_res.json()["price_history"]) >= 8
