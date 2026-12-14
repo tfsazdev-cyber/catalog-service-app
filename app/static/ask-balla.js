@@ -19,7 +19,7 @@
     }
     .ab-panel {
       position: fixed; right: 1.2rem; bottom: 5.2rem; z-index: 60;
-      width: min(420px, calc(100vw - 1.4rem)); max-height: 82vh;
+      width: min(430px, calc(100vw - 1.4rem)); max-height: 84vh;
       background: #0f172a; color: #f8fafc; border-radius: 22px;
       border: 1px solid rgba(148, 163, 184, 0.22);
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.5);
@@ -45,7 +45,7 @@
       display: flex; flex-direction: column; gap: 0.65rem; min-height: 230px;
     }
     .ab-msg {
-      max-width: 94%; padding: 0.68rem 0.88rem; border-radius: 14px;
+      max-width: 95%; padding: 0.68rem 0.88rem; border-radius: 14px;
       font-size: 0.84rem; line-height: 1.44;
     }
     .ab-msg.bot {
@@ -58,28 +58,30 @@
     }
     .ab-kcard {
       margin-top: 0.6rem; background: #0b1220;
-      border: 1px solid rgba(99, 102, 241, 0.42); border-radius: 12px;
-      padding: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem;
+      border: 1px solid rgba(99, 102, 241, 0.45); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
     }
-    .ab-kcard-top { display: flex; gap: 0.6rem; align-items: flex-start; }
-    .ab-kcard-img {
-      width: 64px; height: 64px; border-radius: 10px; object-fit: cover;
-      flex-shrink: 0; border: 1px solid rgba(148, 163, 184, 0.25);
+    .ab-kcard-hero {
+      width: 100%; height: 145px; object-fit: cover; display: block;
+      background: #162033; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .ab-kcard-body {
+      padding: 0.68rem 0.75rem; display: flex; flex-direction: column; gap: 0.38rem;
     }
     .ab-kcard-badge {
-      display: inline-block; font-size: 0.65rem; font-weight: 800;
+      align-self: flex-start; font-size: 0.65rem; font-weight: 800;
       text-transform: uppercase; letter-spacing: 0.04em;
-      color: #c4b5fd; background: rgba(99, 102, 241, 0.22);
-      padding: 0.15rem 0.45rem; border-radius: 999px; margin-bottom: 0.2rem;
+      color: #c4b5fd; background: rgba(99, 102, 241, 0.24);
+      padding: 0.15rem 0.48rem; border-radius: 999px;
     }
-    .ab-kcard-title { font-size: 0.88rem; font-weight: 800; color: #ffffff; }
-    .ab-kcard-sub { font-size: 0.72rem; color: #94a3b8; }
+    .ab-kcard-title { font-size: 0.92rem; font-weight: 800; color: #ffffff; }
+    .ab-kcard-sub { font-size: 0.73rem; color: #7dd3fc; font-weight: 700; }
     .ab-kcard-list {
-      margin: 0.1rem 0 0; padding-left: 1.1rem; font-size: 0.74rem; color: #cbd5e1;
+      margin: 0.12rem 0 0; padding-left: 1.1rem; font-size: 0.74rem; color: #cbd5e1;
     }
     .ab-kcard-link {
       align-self: flex-start; font-size: 0.72rem; font-weight: 700;
-      color: #38bdf8; text-decoration: none;
+      color: #38bdf8; text-decoration: none; margin-top: 0.15rem;
     }
     .ab-kcard-link:hover { text-decoration: underline; }
     .ab-hist-table {
@@ -95,11 +97,16 @@
       margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.38rem;
     }
     .ab-web-card {
-      display: block; text-decoration: none; background: #0f172a;
+      display: flex; align-items: flex-start; gap: 0.5rem;
+      text-decoration: none; background: #0f172a;
       border: 1px solid rgba(56, 189, 248, 0.24); border-radius: 10px;
-      padding: 0.42rem 0.58rem; color: #e2e8f0;
+      padding: 0.45rem 0.58rem; color: #e2e8f0;
     }
     .ab-web-card:hover { border-color: #38bdf8; background: #132038; }
+    .ab-web-icon {
+      width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; margin-top: 2px;
+      background: #1e293b;
+    }
     .ab-web-title {
       display: block; font-size: 0.75rem; font-weight: 800; color: #7dd3fc;
     }
@@ -157,7 +164,7 @@
           <span class="ab-orb"></span>
           <div>
             <span class="ab-title">Ask Balla +</span>
-            <span id="abStatus" class="ab-sub">Universal Knowledge, Web &amp; Shopping</span>
+            <span id="abStatus" class="ab-sub">Visual Knowledge, Web &amp; Shopping</span>
           </div>
         </div>
         <div class="ab-head-btns">
@@ -171,7 +178,7 @@
 
       <form id="abForm" class="ab-input-bar">
         <button id="abMic" type="button" class="ab-mic" title="Tap to speak">&#127908;</button>
-        <input id="abInput" class="ab-input" type="text" placeholder="Ask anything across the world or store..." autocomplete="off" />
+        <input id="abInput" class="ab-input" type="text" placeholder="Ask anything — every answer shows a visual card..." autocomplete="off" />
         <button type="submit" class="ab-send">Send</button>
       </form>
     </section>
@@ -208,7 +215,7 @@
     recognition.onend = () => {
       listening = false;
       micBtn.classList.remove("listening");
-      statusEl.textContent = "Universal Knowledge, Web & Shopping";
+      statusEl.textContent = "Visual Knowledge, Web & Shopping";
     };
     recognition.onerror = (evt) => {
       statusEl.textContent = `Mic error (${evt.error}) — type below`;
@@ -236,21 +243,26 @@
     const box = document.createElement("div");
     box.className = "ab-kcard";
 
-    const top = document.createElement("div");
-    top.className = "ab-kcard-top";
-
-    if (card.image_url && card.image_url.startsWith("http")) {
+    if (
+      card.image_url &&
+      (card.image_url.startsWith("http") || card.image_url.startsWith("data:image/"))
+    ) {
       const img = document.createElement("img");
-      img.className = "ab-kcard-img";
+      img.className = "ab-kcard-hero";
       img.src = card.image_url;
-      img.alt = card.title || "Topic";
-      top.appendChild(img);
+      img.alt = card.title || "Visual card";
+      img.onerror = () => {
+        img.style.display = "none";
+      };
+      box.appendChild(img);
     }
 
-    const meta = document.createElement("div");
+    const body = document.createElement("div");
+    body.className = "ab-kcard-body";
+
     const badge = document.createElement("span");
     badge.className = "ab-kcard-badge";
-    badge.textContent = card.source_name || "Knowledge Card";
+    badge.textContent = card.source_name || "Visual Card";
 
     const title = document.createElement("div");
     title.className = "ab-kcard-title";
@@ -260,9 +272,7 @@
     sub.className = "ab-kcard-sub";
     sub.textContent = card.subtitle || "";
 
-    meta.append(badge, title, sub);
-    top.appendChild(meta);
-    box.appendChild(top);
+    body.append(badge, title, sub);
 
     if (Array.isArray(card.highlights) && card.highlights.length > 0) {
       const ul = document.createElement("ul");
@@ -272,7 +282,7 @@
         li.textContent = h;
         ul.appendChild(li);
       });
-      box.appendChild(ul);
+      body.appendChild(ul);
     }
 
     if (card.source_url && card.source_url.startsWith("http")) {
@@ -281,10 +291,11 @@
       link.href = card.source_url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = `Read full article on ${card.source_name || "Web"} ->`;
-      box.appendChild(link);
+      link.textContent = `Open full source on ${card.source_name || "Web"} ->`;
+      body.appendChild(link);
     }
 
+    box.appendChild(body);
     return box;
   }
 
@@ -336,6 +347,19 @@
         card.target = "_blank";
         card.rel = "noopener noreferrer";
 
+        try {
+          const host = new URL(item.url).hostname;
+          const icon = document.createElement("img");
+          icon.className = "ab-web-icon";
+          icon.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+          icon.alt = host;
+          icon.onerror = () => {
+            icon.style.display = "none";
+          };
+          card.appendChild(icon);
+        } catch (_) {}
+
+        const textWrap = document.createElement("div");
         const titleEl = document.createElement("span");
         titleEl.className = "ab-web-title";
         titleEl.textContent = item.title || item.url;
@@ -344,7 +368,8 @@
         snipEl.className = "ab-web-snip";
         snipEl.textContent = item.snippet || "";
 
-        card.append(titleEl, snipEl);
+        textWrap.append(titleEl, snipEl);
+        card.appendChild(textWrap);
         list.appendChild(card);
       });
       bubble.appendChild(list);
@@ -389,7 +414,7 @@
 
   async function sendToBalla(text) {
     addMessage("user", text);
-    statusEl.textContent = "Searching knowledge & live web...";
+    statusEl.textContent = "Building visual card & live search...";
     try {
       const res = await fetch("/api/ask-balla", {
         method: "POST",
@@ -407,7 +432,7 @@
     } catch (_) {
       addMessage("bot", "Could not reach Ask Balla right now. Please try again.");
     } finally {
-      statusEl.textContent = "Universal Knowledge, Web & Shopping";
+      statusEl.textContent = "Visual Knowledge, Web & Shopping";
     }
   }
 
@@ -417,13 +442,13 @@
     if (!msgsEl.childElementCount) {
       addMessage(
         "bot",
-        "Hi! I'm Ask Balla + with universal knowledge. Ask about science, history, news, nutrition, 2021-2026 market prices, math, or your cart."
+        "Hi! I'm Ask Balla +. Every question—science, history, produce nutrition, 2021-2026 market prices, or store items—displays a full visual card."
       );
       renderChips([
         "What is quantum computing?",
+        "Price of bread",
         "Yearly price list all items",
         "Mango origin & calories",
-        "18% of 1250",
       ]);
     }
   };
