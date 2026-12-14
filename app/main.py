@@ -83,7 +83,10 @@ app = FastAPI(title="BallaBlink 10-Min Store", lifespan=lifespan)
 @app.get("/", response_class=HTMLResponse)
 def storefront():
     REQUEST_COUNT.labels("GET", "/", "200", APP_VERSION).inc()
-    return HTMLResponse(content=STATIC_INDEX.read_text(encoding="utf-8"))
+    page = STATIC_INDEX.read_text(encoding="utf-8").replace(
+        "/ask-balla.js", f"/ask-balla.js?v={APP_VERSION}"
+    )
+    return HTMLResponse(content=page, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/ask-balla.js")
