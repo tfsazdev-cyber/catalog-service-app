@@ -5,7 +5,7 @@
       position: fixed; right: 1.2rem; bottom: 5.2rem; z-index: 45;
       display: inline-flex; align-items: center; gap: 0.55rem;
       padding: 0.65rem 1.05rem; border-radius: 999px; border: none;
-      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 52%, #ec4899 100%);
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #1d4ed8 100%);
       color: #ffffff; font-weight: 800; font-size: 0.88rem; cursor: pointer;
       box-shadow: 0 10px 26px rgba(99, 102, 241, 0.45);
       transition: transform 0.16s ease, box-shadow 0.16s ease;
@@ -141,7 +141,7 @@
     }
     .ab-send {
       padding: 0.52rem 0.85rem; border-radius: 999px; border: none;
-      background: #0c831f; color: #ffffff; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+      background: #1d4ed8; color: #ffffff; font-size: 0.8rem; font-weight: 800; cursor: pointer;
     }
     @keyframes abPulse {
       0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }

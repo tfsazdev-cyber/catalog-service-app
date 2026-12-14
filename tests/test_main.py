@@ -17,7 +17,7 @@ def client(tmp_path):
 def test_storefront_html(client):
     res = client.get("/")
     assert res.status_code == 200
-    assert "BallaBlink" in res.text
+    assert "BallaOrganics" in res.text
     assert "Delivery in 10 minutes" in res.text
 
 

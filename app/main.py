@@ -77,7 +77,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="BallaBlink 10-Min Store", lifespan=lifespan)
+app = FastAPI(title="BallaOrganics 10-Min Store", lifespan=lifespan)
 
 
 @app.get("/", response_class=HTMLResponse)
