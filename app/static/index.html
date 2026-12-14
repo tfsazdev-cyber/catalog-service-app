@@ -6,7 +6,7 @@
   <title>BallaOrganics | Delivery in 10 Minutes</title>
   <style>
     :root {
-      --blink-yellow: #f8cb46;
+      --blink-yellow: #1d4ed8;
       --blink-green: #1d4ed8;
       --blink-green-soft: #eff6ff;
       --swiggy-orange: #fc8019;
@@ -39,7 +39,7 @@
     .logo-box {
       display: inline-flex; align-items: center; padding: 0.35rem 0.65rem;
       border-radius: 12px; background: var(--blink-yellow);
-      font-weight: 900; font-size: 1.2rem; letter-spacing: -0.04em; color: #111111;
+      font-weight: 900; font-size: 1.2rem; letter-spacing: -0.04em; color: #ffffff;
     }
     .logo-box span { color: var(--blink-green); }
     .delivery-loc {
@@ -256,7 +256,7 @@
     .bill-line { display: flex; justify-content: space-between; font-size: 0.84rem; color: var(--muted); margin-bottom: 0.32rem; }
     .bill-total { display: flex; justify-content: space-between; font-size: 1.04rem; font-weight: 800; padding-top: 0.45rem; border-top: 1px dashed var(--border); }
     .alert { padding: 0.75rem; border-radius: 12px; font-size: 0.84rem; }
-    .alert-ok { background: #dbeafe; color: #166534; border: 1px solid #86efac; }
+    .alert-ok { background: #dbeafe; color: #1d4ed8; border: 1px solid #86efac; }
     .alert-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .toast {
       position: fixed; top: 4.8rem; right: 1.15rem; z-index: 70;
@@ -268,9 +268,9 @@
 </head>
 <body>
   <header>
-    <div class="header-inner">
+    <div class="header-inner" onclick="goHome(event)" style="cursor:pointer;color:#ffffff;">
       <div class="brand-group">
-        <div class="logo-box">balla<span>blink</span></div>
+        <div class="logo-box">BallaOrganics</div>
         <div class="delivery-loc" onclick="changeLocation()">
           <div class="delivery-eta">Delivery in 10 minutes</div>
           <div class="delivery-addr">
