@@ -1,4 +1,5 @@
 import ast
+import base64
 import html
 import json
 import operator
@@ -13,7 +14,7 @@ from app.db import DELIVERY_FEE_INR, FREE_DELIVERY_THRESHOLD_INR, HANDLING_FEE_I
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "").strip()
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b").strip()
-USER_AGENT = "BallaBlink-AskBalla/2.0 (https://catalog.balla.world)"
+USER_AGENT = "BallaBlink-AskBalla/2.1 (https://catalog.balla.world)"
 
 WAKE_PREFIX = re.compile(
     r"^(hey|hi|hello|ok|okay|ask)\s+balla[\s,!.:-]*|^balla[\s,!.:-]+",
@@ -92,6 +93,31 @@ SAFE_OPS = {
 }
 
 
+def _make_svg_banner(title: str, subtitle: str, accent: str = "#38bdf8") -> str:
+    safe_t = html.escape(title[:34])
+    safe_s = html.escape(subtitle[:46])
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="220"'
+        ' viewBox="0 0 600 220">'
+        "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"
+        "<stop offset='0%' stop-color='#0f172a'/>"
+        "<stop offset='55%' stop-color='#1e1b4b'/>"
+        f"<stop offset='100%' stop-color='{accent}'/>"
+        "</linearGradient></defs>"
+        "<rect width='600' height='220' rx='18' fill='url(#g)'/>"
+        "<circle cx='520' cy='55' r='70' fill='rgba(255,255,255,0.08)'/>"
+        "<text x='28' y='98' fill='#ffffff' font-family='sans-serif' "
+        f"font-size='28' font-weight='800'>{safe_t}</text>"
+        "<text x='28' y='136' fill='#bae6fd' font-family='sans-serif' "
+        f"font-size='17'>{safe_s}</text>"
+        "<text x='28' y='184' fill='#94a3b8' font-family='sans-serif' "
+        "font-size='13'>ASK BALLA + VISUAL CARD</text>"
+        "</svg>"
+    )
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{b64}"
+
+
 def _clean_query(text: str) -> str:
     cleaned = WAKE_PREFIX.sub("", text.strip()).strip() or text.strip()
     tokens = re.findall(r"[a-zA-Z0-9]+|[^\w\s]", cleaned)
@@ -147,8 +173,7 @@ def _try_calculate(query: str) -> tuple[str, str] | None:
         pct = float(pct_match.group(1))
         base = float(pct_match.group(2))
         ans = (pct / 100.0) * base
-        formatted = f"{ans:g}"
-        return f"{pct:g}% of {base:g}", formatted
+        return f"{pct:g}% of {base:g}", f"{ans:g}"
 
     cleaned = re.sub(
         r"^(what is|calculate|solve|compute|evaluate)\s+",
@@ -181,7 +206,8 @@ def _extract_subject_tokens(query: str) -> list[str]:
         "real", "time", "from", "by", "compare", "comparison", "whether", "if",
         "new", "give", "content", "live", "table", "view", "explain", "define",
         "wiki", "wikipedia", "knowledge", "fact", "facts", "latest", "news",
-        "2021", "2022", "2023", "2024", "2025", "2026",
+        "image", "images", "photo", "picture", "2021", "2022", "2023", "2024",
+        "2025", "2026",
     }
     return [
         tok for tok in re.findall(r"[a-z0-9]+", query.lower())
@@ -192,7 +218,7 @@ def _extract_subject_tokens(query: str) -> list[str]:
 def _extract_wiki_topic(query: str) -> str:
     stripped = re.sub(
         r"^(who is|who was|what is|what are|what was|where is|explain|define|"
-        r"tell me about|search about|research|history of)\s+",
+        r"tell me about|search about|research|history of|show image of|image of)\s+",
         "",
         query.strip().rstrip("?"),
         flags=re.IGNORECASE,
@@ -282,8 +308,39 @@ def _extract_web_prices(snippets: list[str]) -> list[int]:
     return found
 
 
+def _search_commons_image(topic: str) -> str:
+    """Search Wikimedia Commons File namespace for a 600px photo of any topic."""
+    clean = topic.strip()
+    if not clean:
+        return ""
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+    q = urllib.parse.quote_plus(f"{clean} filetype:bitmap")
+    url = (
+        "https://commons.wikimedia.org/w/api.php?action=query&format=json"
+        f"&generator=search&gsrnamespace=6&gsrsearch={q}&gsrlimit=3"
+        "&prop=imageinfo&iiprop=url&iiurlwidth=600"
+    )
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            pages = (data.get("query") or {}).get("pages") or {}
+            for page in pages.values():
+                title = (page.get("title") or "").lower()
+                if any(ext in title for ext in (".svg", ".pdf", ".tif", ".ogg")):
+                    continue
+                infos = page.get("imageinfo") or []
+                if infos:
+                    thumb = infos[0].get("thumburl") or infos[0].get("url") or ""
+                    if thumb.startswith("http"):
+                        return thumb
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        pass
+    return ""
+
+
 def _fetch_wikipedia(topic: str) -> dict | None:
-    """Resolve any topic via MediaWiki Search + Wikipedia REST Summary API."""
+    """Resolve any topic via Wikipedia REST Summary + 600px PageImages / Commons."""
     clean_topic = topic.strip()
     if not clean_topic:
         return None
@@ -320,13 +377,21 @@ def _fetch_wikipedia(topic: str) -> dict | None:
             short_summary = " ".join(sentences[:3])[:460]
             highlights = [s[:140] for s in sentences[:3]]
             thumb = (summary.get("thumbnail") or {}).get("source", "")
+            if thumb:
+                thumb = re.sub(r"/\d+px-", "/600px-", thumb)
+            if not thumb:
+                thumb = _search_commons_image(page_title)
+            if not thumb:
+                thumb = _make_svg_banner(page_title, "Wikipedia Knowledge Card")
             desktop_url = (
                 ((summary.get("content_urls") or {}).get("desktop") or {}).get("page")
                 or f"https://en.wikipedia.org/wiki/{slug}"
             )
             return {
                 "title": summary.get("title") or page_title,
-                "subtitle": (summary.get("description") or "Encyclopedia Knowledge").capitalize(),
+                "subtitle": (
+                    summary.get("description") or "Encyclopedia Knowledge"
+                ).capitalize(),
                 "summary": short_summary,
                 "highlights": highlights,
                 "image_url": thumb,
@@ -335,6 +400,30 @@ def _fetch_wikipedia(topic: str) -> dict | None:
             }
     except (urllib.error.URLError, TimeoutError, ValueError):
         return None
+
+
+def _build_product_visual_card(prod: dict, badge: str = "BallaBlink Store") -> dict:
+    mrp = prod.get("mrp_inr") or prod["price_inr"]
+    price = prod["price_inr"]
+    savings = f" (MRP Rs. {mrp}, save Rs. {mrp - price})" if mrp > price else ""
+    short_topic = " ".join(prod["name"].split()[:2])
+    sub_txt = f"Rs. {price} - {prod['unit']} - {prod['delivery_mins']} min"
+    img_url = _search_commons_image(short_topic) or _make_svg_banner(
+        prod["name"], sub_txt, "#10b981"
+    )
+    return {
+        "title": f"{prod['name']} ({prod['unit']})",
+        "subtitle": f"Rs. {price}{savings} - {prod['category']}",
+        "summary": prod["description"],
+        "highlights": [
+            f"Live Store Price: Rs. {price}{savings}",
+            f"Stock: {prod['stock']} units ({prod['delivery_mins']}-min delivery)",
+            f"Category: {prod['category']} (SKU: {prod['sku']})",
+        ],
+        "image_url": img_url,
+        "source_name": badge,
+        "source_url": "",
+    }
 
 
 def _search_live_web(topic: str, suffix: str = "India") -> list[dict]:
@@ -379,7 +468,9 @@ def _search_live_web(topic: str, suffix: str = "India") -> list[dict]:
         pass
 
     rss_q = urllib.parse.quote_plus(f"{topic} {suffix}".strip())
-    rss_url = f"https://news.google.com/rss/search?q={rss_q}&hl=en-IN&gl=IN&ceid=IN:en"
+    rss_url = (
+        f"https://news.google.com/rss/search?q={rss_q}&hl=en-IN&gl=IN&ceid=IN:en"
+    )
     try:
         req = urllib.request.Request(rss_url, headers=headers)
         with urllib.request.urlopen(req, timeout=4) as resp:
@@ -476,16 +567,21 @@ def _build_universal_knowledge_response(query: str, products: list[dict]) -> dic
         )
         source = "balla-engine"
 
-    if not wiki_card and web_results:
+    if not wiki_card:
+        img_url = _search_commons_image(topic) or _make_svg_banner(
+            topic.title(), "Ask Balla + Knowledge Card"
+        )
         wiki_card = {
             "title": topic.title(),
             "subtitle": "Live Web Knowledge Card",
             "summary": reply,
-            "highlights": [r["title"] for r in web_results[:3]],
-            "image_url": "",
-            "source_name": "Web & News",
-            "source_url": web_results[0]["url"],
+            "highlights": [r["title"] for r in web_results[:3]] or [reply[:120]],
+            "image_url": img_url,
+            "source_name": "Web & Visual Search",
+            "source_url": web_results[0]["url"] if web_results else "",
         }
+    elif llm_reply:
+        wiki_card["summary"] = llm_reply
 
     return {
         "reply": reply,
@@ -516,7 +612,9 @@ def _build_market_history_response(query: str, products: list[dict]) -> dict:
         series = _compute_yearly_series(
             matched_prod["name"], matched_prod["category"], anchor
         )
-        wiki_card = _fetch_wikipedia(matched_prod["name"].split()[0])
+        wiki_card = _fetch_wikipedia(matched_prod["name"].split()[0]) or (
+            _build_product_visual_card(matched_prod, badge="Market & Store Card")
+        )
         web_results = _search_live_web(
             f"{matched_prod['name']} {matched_prod['unit']}",
             suffix="retail mandi price India",
@@ -536,14 +634,11 @@ def _build_market_history_response(query: str, products: list[dict]) -> dict:
         ]
         p2021, p2026 = series[2021], series[2026]
         pct = round(((p2026 - p2021) / max(1, p2021)) * 100)
-        quote_txt = (
-            f" Live web quotes: Rs. {', Rs. '.join(str(p) for p in web_prices[:3])}."
-            if web_prices
-            else ""
-        )
+        quotes = ", Rs. ".join(str(p) for p in web_prices[:3])
+        quote_txt = f" Live web quotes: Rs. {quotes}." if web_prices else ""
         reply = (
-            f"{matched_prod['name']} ({matched_prod['unit']}): 2021 market Rs. {p2021} -> "
-            f"2026 market Rs. {p2026} ({pct:+d}%), vs. BallaBlink price Rs. "
+            f"{matched_prod['name']} ({matched_prod['unit']}): 2021 market Rs. {p2021} "
+            f"-> 2026 market Rs. {p2026} ({pct:+d}%), vs. BallaBlink price Rs. "
             f"{matched_prod['price_inr']}.{quote_txt}"
         )
         first_word = matched_prod["name"].split()[0]
@@ -564,7 +659,22 @@ def _build_market_history_response(query: str, products: list[dict]) -> dict:
     if custom_topic and not wants_all:
         label = custom_topic.title()
         wiki_card = _fetch_wikipedia(label)
-        web_results = _search_live_web(f"{label} 1 kg", suffix="retail mandi price India")
+        if not wiki_card:
+            img_url = _search_commons_image(label) or _make_svg_banner(
+                label, "2021-2026 Market & Visual Card"
+            )
+            wiki_card = {
+                "title": label,
+                "subtitle": "Live Produce & Market Card",
+                "summary": f"2021-2026 market price trend and live research for {label}.",
+                "highlights": [f"Live web search & mandi benchmarks for {label}"],
+                "image_url": img_url,
+                "source_name": "Wikimedia & Web",
+                "source_url": "",
+            }
+        web_results = _search_live_web(
+            f"{label} 1 kg", suffix="retail mandi price India"
+        )
         web_prices = _extract_web_prices(
             [r["snippet"] + " " + r["title"] for r in web_results]
         )
@@ -588,11 +698,8 @@ def _build_market_history_response(query: str, products: list[dict]) -> dict:
             for yr, val in sorted(series.items())
         ]
         wiki_note = f" {wiki_card['summary']}" if wiki_card else ""
-        quote_note = (
-            f" Live web quotes: Rs. {', Rs. '.join(str(p) for p in web_prices[:3])}."
-            if web_prices
-            else ""
-        )
+        quotes = ", Rs. ".join(str(p) for p in web_prices[:3])
+        quote_note = f" Live web quotes: Rs. {quotes}." if web_prices else ""
         reply = (
             f"{label} (1 kg): 2021 benchmark Rs. {series[2021]} -> 2026 market "
             f"Rs. {series[2026]}.{quote_note}{wiki_note}"
@@ -626,14 +733,30 @@ def _build_market_history_response(query: str, products: list[dict]) -> dict:
                 "store_inr": f"Rs. {prod['price_inr']}",
             }
         )
+    hero_img = _search_commons_image("fresh vegetables fruits grocery market") or (
+        _make_svg_banner("2021-2026 Market Index", f"All {len(products)} Store Items")
+    )
+    overview_card = {
+        "title": f"2021-2026 Market vs. BallaBlink ({len(products)} Items)",
+        "subtitle": "All-India Retail Benchmarks & Live Web Sources",
+        "summary": "Full multi-year price history across every item in your store.",
+        "highlights": [
+            f"Covers all {len(products)} active catalog items including new produce",
+            f"Paired with {len(web_results)} live web & news market references",
+        ],
+        "image_url": hero_img,
+        "source_name": "Live Market Index",
+        "source_url": "",
+    }
     reply = (
-        f"Live 2021-2026 market vs. store price list across all {len(products)} dark store "
-        f"items, paired with {len(web_results)} live web market sources."
+        f"Live 2021-2026 market vs. store price list across all {len(products)} dark "
+        f"store items, paired with {len(web_results)} live web market sources."
     )
     first_item_word = products[0]["name"].split()[0] if products else "Milk"
     return {
         "reply": reply,
         "action": {"type": "filter_category", "category": "All"},
+        "knowledge_card": overview_card,
         "price_history": rows,
         "web_results": web_results,
         "suggestions": [
@@ -679,22 +802,35 @@ def ask_balla(
         "Open my cart",
     ]
 
-    # 1. Greetings & capabilities
     if re.fullmatch(
         r"(hi|hello|hey|help|namaste|who are you|what can you do)\??", lower
     ):
         return {
             "reply": (
-                "Hi! I am Ask Balla with Alexa+ universal knowledge. Ask me anything "
+                "Hi! I am Ask Balla + with visual knowledge cards. Ask me anything "
                 "across science, history, news, nutrition, 2021-2026 market prices, "
                 "math, or add items straight to your cart."
             ),
             "action": None,
+            "knowledge_card": {
+                "title": "Ask Balla + Visual Assistant",
+                "subtitle": "Wikipedia • Live Web • Local Ollama RAG • 10-Min Store",
+                "summary": "Every answer includes a visual card, web links, or action.",
+                "highlights": [
+                    "World knowledge with 600px Wikipedia & Wikimedia photos",
+                    "2021-2026 market price history for every store & produce item",
+                    "Hands-free voice shopping & instant calculator",
+                ],
+                "image_url": _make_svg_banner(
+                    "Ask Balla +", "Visual Knowledge & Shopping"
+                ),
+                "source_name": "BallaBlink AI",
+                "source_url": "",
+            },
             "suggestions": default_chips,
             "source": "balla-engine",
         }
 
-    # 2. Safe calculator & percentage solver
     calc = _try_calculate(cleaned)
     if calc:
         expr, result = calc
@@ -706,7 +842,7 @@ def ask_balla(
                 "subtitle": "Instant Math & Percentage Engine",
                 "summary": f"{expr} = {result}",
                 "highlights": [f"Expression: {expr}", f"Exact Value: {result}"],
-                "image_url": "",
+                "image_url": _make_svg_banner(f"= {result}", expr, "#6366f1"),
                 "source_name": "Ask Balla Calculator",
                 "source_url": "",
             },
@@ -714,14 +850,16 @@ def ask_balla(
             "source": "calculator",
         }
 
-    # 3. Cart & checkout queries
     if any(k in lower for k in ("open cart", "show cart", "my cart", "checkout", "bill")):
         count = sum(int(i.get("quantity", 0)) for i in cart)
         subtotal = sum(
             int(i.get("price_inr", 0)) * int(i.get("quantity", 0)) for i in cart
         )
         if count == 0:
-            reply = "Your cart is empty right now. Tell me an item to add, like milk or tomatoes."
+            reply = (
+                "Your cart is empty right now. Tell me an item to add, "
+                "like milk or tomatoes."
+            )
         else:
             remain = max(0, FREE_DELIVERY_THRESHOLD_INR - subtotal)
             extra = (
@@ -733,11 +871,25 @@ def ask_balla(
         return {
             "reply": reply,
             "action": {"type": "open_cart"},
+            "knowledge_card": {
+                "title": f"Your Cart ({count} items)",
+                "subtitle": f"Subtotal: Rs. {subtotal}",
+                "summary": reply,
+                "highlights": [
+                    f"Free delivery threshold: Rs. {FREE_DELIVERY_THRESHOLD_INR}"
+                ],
+                "image_url": _make_svg_banner(
+                    f"Cart: Rs. {subtotal}",
+                    f"{count} items ready for checkout",
+                    "#0c831f",
+                ),
+                "source_name": "BallaBlink Cart",
+                "source_url": "",
+            },
             "suggestions": ["Add bread", "Track my orders", "Yearly price list all items"],
             "source": "balla-engine",
         }
 
-    # 4. Orders & tracking
     if any(k in lower for k in ("my order", "orders", "track", "order status")):
         return {
             "reply": "Opening your recent orders and 10-minute delivery status now.",
@@ -750,28 +902,27 @@ def ask_balla(
             "source": "balla-engine",
         }
 
-    # 5. Delivery & pricing policy
     if any(k in lower for k in ("delivery", "eta", "how fast", "shipping", "fee")):
         return {
             "reply": (
                 f"BallaBlink delivers from our local dark store in about 10 minutes. "
                 f"Delivery is Rs. {DELIVERY_FEE_INR} and free on orders of "
-                f"Rs. {FREE_DELIVERY_THRESHOLD_INR} or more, plus Rs. {HANDLING_FEE_INR} handling."
+                f"Rs. {FREE_DELIVERY_THRESHOLD_INR} or more, plus Rs. "
+                f"{HANDLING_FEE_INR} handling."
             ),
             "action": None,
             "suggestions": ["Add atta", "Yearly price list all items", "Open my cart"],
             "source": "balla-engine",
         }
 
-    # 6. Add item to cart
     if re.search(r"\b(add|buy|order|put|grab)\b", lower):
         qty = _extract_quantity(lower)
         match = _find_best_product(lower, products)
         if not match:
             return {
                 "reply": (
-                    "I could not find that item in the dark store. "
-                    "Add it via '+ Add Item' or try milk, tomatoes, bread, chips, cola, Maggi, or atta."
+                    "I could not find that item in the dark store. Add it via "
+                    "'+ Add Item' or try milk, tomatoes, bread, chips, cola, Maggi, or atta."
                 ),
                 "action": None,
                 "suggestions": default_chips,
@@ -796,6 +947,9 @@ def ask_balla(
                 "quantity": add_qty,
                 "name": match["name"],
             },
+            "knowledge_card": _build_product_visual_card(
+                match, badge=f"Added {add_qty}x to Cart"
+            ),
             "suggestions": [
                 "Open my cart",
                 "Yearly price list all items",
@@ -804,11 +958,9 @@ def ask_balla(
             "source": "balla-engine",
         }
 
-    # 7. Yearly market history & mandi price research
     if HISTORY_INTENT.search(lower):
         return _build_market_history_response(lower, products)
 
-    # 8. Explicit store price & product details
     if PRICE_INTENT.search(lower):
         matches = _score_products(lower, products)
         if matches:
@@ -817,6 +969,7 @@ def ask_balla(
             return {
                 "reply": _format_product_details(top),
                 "action": {"type": "search", "query": first_word},
+                "knowledge_card": _build_product_visual_card(top),
                 "suggestions": [
                     f"Add {first_word}",
                     f"{first_word} price history",
@@ -839,7 +992,7 @@ def ask_balla(
         return {
             "reply": (
                 f"Current dark store prices across all {len(products)} items: "
-                f"{price_lines}. Ask 'yearly price list all items' for 2021-2026 web market data."
+                f"{price_lines}. Ask 'yearly price list all items' for 2021-2026 data."
             ),
             "action": {"type": "filter_category", "category": "All"},
             "suggestions": [
@@ -850,7 +1003,6 @@ def ask_balla(
             "source": "balla-engine",
         }
 
-    # 9. Budget / under Rs. X / best deals
     budget_match = re.search(
         r"(?:under|below|less than)\s*(?:rs\.?|₹)?\s*(\d+)", lower
     )
@@ -870,6 +1022,9 @@ def ask_balla(
         return {
             "reply": f"Found {len(affordable)} items under Rs. {limit}, including {names}.",
             "action": {"type": "filter_category", "category": "All"},
+            "knowledge_card": _build_product_visual_card(
+                affordable[0], badge=f"Under Rs. {limit}"
+            ),
             "suggestions": [f"Add {affordable[0]['name'].split()[0]}", "Open my cart"],
             "source": "balla-engine",
         }
@@ -891,6 +1046,9 @@ def ask_balla(
                     f"Rs. {top['price_inr']} instead of Rs. {top['mrp_inr']} ({pct}% off)."
                 ),
                 "action": {"type": "search", "query": top["name"].split()[0]},
+                "knowledge_card": _build_product_visual_card(
+                    top, badge=f"{pct}% OFF Deal"
+                ),
                 "suggestions": [
                     f"Add {top['name'].split()[0]}",
                     "Yearly price list all items",
@@ -898,7 +1056,6 @@ def ask_balla(
                 "source": "balla-engine",
             }
 
-    # 10. Category filtering
     if any(
         k in lower for k in ("all items", "all products", "show everything", "reset")
     ):
@@ -923,20 +1080,18 @@ def ask_balla(
                 "source": "balla-engine",
             }
 
-    # 11. Universal knowledge lookup (Wikipedia + Live Web + Ollama RAG)
     if KNOWLEDGE_INTENT.search(lower):
         return _build_universal_knowledge_response(cleaned, products)
 
-    # 12. Direct product name inquiry
     match = _find_best_product(lower, products)
     if match:
         first_word = match["name"].split()[0]
         return {
             "reply": _format_product_details(match),
             "action": {"type": "search", "query": first_word},
+            "knowledge_card": _build_product_visual_card(match),
             "suggestions": [f"Add {first_word}", f"{first_word} price history"],
             "source": "balla-engine",
         }
 
-    # 13. Any other open-ended topic -> Universal Knowledge + Live Web + Ollama RAG
     return _build_universal_knowledge_response(cleaned, products)

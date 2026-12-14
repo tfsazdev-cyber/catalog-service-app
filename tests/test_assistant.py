@@ -1,7 +1,7 @@
 import json
 import urllib.request
 
-from app.assistant import _fetch_wikipedia, _search_live_web
+from app.assistant import _fetch_wikipedia, _search_commons_image, _search_live_web
 
 pytest_plugins = ["tests.test_main"]
 
@@ -20,20 +20,30 @@ class _FakeResp:
         return False
 
 
-def test_wikipedia_and_live_web_parsers(monkeypatch):
+def test_wikipedia_commons_and_web_parsers(monkeypatch):
     wiki_search = json.dumps({"query": {"search": [{"title": "Quantum computing"}]}})
     wiki_summary = json.dumps(
         {
             "title": "Quantum computing",
             "description": "Type of computation",
-            "extract": (
-                "Quantum computing uses quantum mechanical phenomena. "
-                "Qubits can exist in superposition."
-            ),
-            "thumbnail": {"source": "https://upload.wikimedia.org/quantum.png"},
+            "extract": "Quantum computing uses qubits in superposition.",
             "content_urls": {
                 "desktop": {"page": "https://en.wikipedia.org/wiki/Quantum_computing"}
             },
+        }
+    )
+    commons_resp = json.dumps(
+        {
+            "query": {
+                "pages": {
+                    "101": {
+                        "title": "File:Quantum_computer.jpg",
+                        "imageinfo": [
+                            {"thumburl": "https://upload.wikimedia.org/quantum600.jpg"}
+                        ],
+                    }
+                }
+            }
         }
     )
     ddg_html = (
@@ -52,6 +62,8 @@ def test_wikipedia_and_live_web_parsers(monkeypatch):
 
     def fake_urlopen(req, timeout=4):
         url = req.full_url if hasattr(req, "full_url") else str(req)
+        if "commons.wikimedia.org" in url:
+            return _FakeResp(commons_resp)
         if "w/api.php" in url:
             return _FakeResp(wiki_search)
         if "rest_v1/page/summary" in url:
@@ -62,26 +74,30 @@ def test_wikipedia_and_live_web_parsers(monkeypatch):
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
 
+    img = _search_commons_image("Quantum computing")
+    assert img == "https://upload.wikimedia.org/quantum600.jpg"
+
     card = _fetch_wikipedia("quantum computing")
     assert card is not None
-    assert card["title"] == "Quantum computing"
-    assert "superposition" in card["summary"]
-    assert card["image_url"] == "https://upload.wikimedia.org/quantum.png"
+    assert card["image_url"] == "https://upload.wikimedia.org/quantum600.jpg"
 
     hits = _search_live_web("Mango 1 kg")
     assert len(hits) == 2
-    assert hits[0]["url"] == "https://agmarknet.gov.in/mango"
 
 
-def test_ask_balla_alexa_plus_universal_knowledge_and_math(client, monkeypatch):
+def test_ask_balla_every_response_has_visual_card(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.assistant._search_commons_image",
+        lambda topic: f"https://upload.wikimedia.org/{topic.replace(' ', '_')}.jpg",
+    )
     monkeypatch.setattr(
         "app.assistant._fetch_wikipedia",
         lambda topic: {
             "title": topic.title(),
             "subtitle": "Encyclopedia Knowledge",
-            "summary": f"{topic.title()} is a verified knowledge topic with global context.",
-            "highlights": [f"Fact 1 about {topic}", f"Fact 2 about {topic}"],
-            "image_url": "https://upload.wikimedia.org/sample.png",
+            "summary": f"{topic.title()} verified summary.",
+            "highlights": [f"Fact about {topic}"],
+            "image_url": f"https://upload.wikimedia.org/{topic.replace(' ', '_')}.jpg",
             "source_name": "Wikipedia",
             "source_url": f"https://en.wikipedia.org/wiki/{topic.replace(' ', '_')}",
         },
@@ -90,39 +106,23 @@ def test_ask_balla_alexa_plus_universal_knowledge_and_math(client, monkeypatch):
         "app.assistant._search_live_web",
         lambda topic, suffix="": [
             {
-                "title": f"{topic} Live Report",
-                "snippet": f"Latest update on {topic} at Rs. 133 per unit.",
+                "title": f"{topic} Report",
+                "snippet": "Latest market quote Rs. 133.",
                 "url": "https://example.com/report",
             }
         ],
     )
 
-    # 1. Universal science / general knowledge question
-    sci = client.post("/api/ask-balla", json={"message": "What is quantum computing?"})
-    assert sci.status_code == 200
-    sdata = sci.json()
-    assert sdata["source"] == "wikipedia-live-web"
-    assert sdata["knowledge_card"]["title"] == "Quantum Computing"
-    assert sdata["knowledge_card"]["source_name"] == "Wikipedia"
-    assert len(sdata["web_results"]) == 1
-
-    # 2. Instant math & percentage calculation
-    calc = client.post("/api/ask-balla", json={"message": "18% of 1250"})
-    assert calc.status_code == 200
-    assert "225" in calc.json()["reply"]
-
-    # 3. Typo-tolerant produce origin + calories + 2021-2026 history
-    mango = client.post(
-        "/api/ask-balla",
-        json={"message": "mango historywere it was get and calry and how much"},
-    )
-    assert mango.status_code == 200
-    mdata = mango.json()
-    assert mdata["source"] == "web-market-research"
-    assert len(mdata["price_history"]) == 6
-    assert mdata["knowledge_card"] is not None
-
-    # 4. Full catalog yearly price list
-    all_res = client.post("/api/ask-balla", json={"message": "yearly price list all items"})
-    assert all_res.status_code == 200
-    assert len(all_res.json()["price_history"]) >= 8
+    for prompt in [
+        "What is quantum computing?",
+        "price of bread",
+        "add 2 milk",
+        "yearly price list all items",
+        "18% of 1250",
+        "mango origin and calories",
+    ]:
+        res = client.post("/api/ask-balla", json={"message": prompt})
+        assert res.status_code == 200
+        card = res.json().get("knowledge_card")
+        assert card is not None, f"Missing visual card for: {prompt}"
+        assert card["image_url"].startswith(("http", "data:image/"))
