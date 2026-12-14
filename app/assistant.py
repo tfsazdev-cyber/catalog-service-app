@@ -14,7 +14,7 @@ from app.db import DELIVERY_FEE_INR, FREE_DELIVERY_THRESHOLD_INR, HANDLING_FEE_I
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "").strip()
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b").strip()
-USER_AGENT = "BallaBlink-AskBalla/2.1 (https://catalog.balla.world)"
+USER_AGENT = "BallaOrganics-AskBalla/2.1 (https://catalog.balla.world)"
 
 WAKE_PREFIX = re.compile(
     r"^(hey|hi|hello|ok|okay|ask)\s+balla[\s,!.:-]*|^balla[\s,!.:-]+",
@@ -402,14 +402,14 @@ def _fetch_wikipedia(topic: str) -> dict | None:
         return None
 
 
-def _build_product_visual_card(prod: dict, badge: str = "BallaBlink Store") -> dict:
+def _build_product_visual_card(prod: dict, badge: str = "BallaOrganics Store") -> dict:
     mrp = prod.get("mrp_inr") or prod["price_inr"]
     price = prod["price_inr"]
     savings = f" (MRP Rs. {mrp}, save Rs. {mrp - price})" if mrp > price else ""
     short_topic = " ".join(prod["name"].split()[:2])
     sub_txt = f"Rs. {price} - {prod['unit']} - {prod['delivery_mins']} min"
     img_url = _search_commons_image(short_topic) or _make_svg_banner(
-        prod["name"], sub_txt, "#10b981"
+        prod["name"], sub_txt, "#2563eb"
     )
     return {
         "title": f"{prod['name']} ({prod['unit']})",
@@ -506,7 +506,7 @@ def _query_ollama(
     )
     prompt = (
         "You are Ask Balla, an Alexa+-style conversational knowledge and shopping "
-        "assistant for BallaBlink. Reply in 2-3 clear sentences suitable for display "
+        "assistant for BallaOrganics. Reply in 2-3 clear sentences suitable for display "
         "and voice playback. Use the verified context below when answering.\n"
         f"Verified Context: {extra_context or 'None'}\n"
         f"Store Catalog: {catalog_summary}\n"
@@ -563,7 +563,7 @@ def _build_universal_knowledge_response(query: str, products: list[dict]) -> dic
     else:
         reply = (
             f"I searched for '{topic}' but could not reach external knowledge sources "
-            "right now. Try another topic or ask about items in BallaBlink store."
+            "right now. Try another topic or ask about items in BallaOrganics store."
         )
         source = "balla-engine"
 
@@ -638,7 +638,7 @@ def _build_market_history_response(query: str, products: list[dict]) -> dict:
         quote_txt = f" Live web quotes: Rs. {quotes}." if web_prices else ""
         reply = (
             f"{matched_prod['name']} ({matched_prod['unit']}): 2021 market Rs. {p2021} "
-            f"-> 2026 market Rs. {p2026} ({pct:+d}%), vs. BallaBlink price Rs. "
+            f"-> 2026 market Rs. {p2026} ({pct:+d}%), vs. BallaOrganics price Rs. "
             f"{matched_prod['price_inr']}.{quote_txt}"
         )
         first_word = matched_prod["name"].split()[0]
@@ -737,7 +737,7 @@ def _build_market_history_response(query: str, products: list[dict]) -> dict:
         _make_svg_banner("2021-2026 Market Index", f"All {len(products)} Store Items")
     )
     overview_card = {
-        "title": f"2021-2026 Market vs. BallaBlink ({len(products)} Items)",
+        "title": f"2021-2026 Market vs. BallaOrganics ({len(products)} Items)",
         "subtitle": "All-India Retail Benchmarks & Live Web Sources",
         "summary": "Full multi-year price history across every item in your store.",
         "highlights": [
@@ -824,7 +824,7 @@ def ask_balla(
                 "image_url": _make_svg_banner(
                     "Ask Balla +", "Visual Knowledge & Shopping"
                 ),
-                "source_name": "BallaBlink AI",
+                "source_name": "BallaOrganics AI",
                 "source_url": "",
             },
             "suggestions": default_chips,
@@ -881,9 +881,9 @@ def ask_balla(
                 "image_url": _make_svg_banner(
                     f"Cart: Rs. {subtotal}",
                     f"{count} items ready for checkout",
-                    "#0c831f",
+                    "#1d4ed8",
                 ),
-                "source_name": "BallaBlink Cart",
+                "source_name": "BallaOrganics Cart",
                 "source_url": "",
             },
             "suggestions": ["Add bread", "Track my orders", "Yearly price list all items"],
@@ -905,7 +905,7 @@ def ask_balla(
     if any(k in lower for k in ("delivery", "eta", "how fast", "shipping", "fee")):
         return {
             "reply": (
-                f"BallaBlink delivers from our local dark store in about 10 minutes. "
+                f"BallaOrganics delivers from our local dark store in about 10 minutes. "
                 f"Delivery is Rs. {DELIVERY_FEE_INR} and free on orders of "
                 f"Rs. {FREE_DELIVERY_THRESHOLD_INR} or more, plus Rs. "
                 f"{HANDLING_FEE_INR} handling."
