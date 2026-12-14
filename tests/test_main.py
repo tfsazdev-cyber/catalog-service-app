@@ -157,3 +157,52 @@ def test_metrics_endpoint(client):
     assert res.status_code == 200
     assert "catalog_http_requests_total" in res.text
     assert "catalog_orders_total" in res.text
+
+
+def test_ask_balla_widget_and_voice_commands(client):
+    js_res = client.get("/ask-balla.js")
+    assert js_res.status_code == 200
+    assert "Ask Balla" in js_res.text
+
+    greet = client.post("/api/ask-balla", json={"message": "Hey Balla hello"})
+    assert greet.status_code == 200
+    assert "Ask Balla" in greet.json()["reply"]
+
+    add_cmd = client.post("/api/ask-balla", json={"message": "Hey Balla add 2 milk"})
+    assert add_cmd.status_code == 200
+    assert add_cmd.json()["action"]["type"] == "add_to_cart"
+    assert add_cmd.json()["action"]["quantity"] == 2
+
+    budget = client.post("/api/ask-balla", json={"message": "items under 50"})
+    assert budget.status_code == 200
+    assert "under Rs. 50" in budget.json()["reply"]
+
+    aisle = client.post("/api/ask-balla", json={"message": "show cold drinks"})
+    assert aisle.status_code == 200
+    assert aisle.json()["action"] == {
+        "type": "filter_category",
+        "category": "Cold Drinks",
+    }
+
+    cart_cmd = client.post(
+        "/api/ask-balla",
+        json={
+            "message": "open my cart",
+            "cart": [{"product_id": 1, "price_inr": 28, "quantity": 2}],
+        },
+    )
+    assert cart_cmd.status_code == 200
+    assert cart_cmd.json()["action"]["type"] == "open_cart"
+    assert "Rs. 56" in cart_cmd.json()["reply"]
+
+    orders_cmd = client.post("/api/ask-balla", json={"message": "track my orders"})
+    assert orders_cmd.json()["action"]["type"] == "open_orders"
+
+    delivery_cmd = client.post("/api/ask-balla", json={"message": "free delivery?"})
+    assert "199" in delivery_cmd.json()["reply"]
+
+    deals_cmd = client.post("/api/ask-balla", json={"message": "show best deals"})
+    assert "off" in deals_cmd.json()["reply"].lower()
+
+    price_cmd = client.post("/api/ask-balla", json={"message": "price of tomatoes"})
+    assert "Tomatoes" in price_cmd.json()["reply"]

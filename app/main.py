@@ -9,11 +9,13 @@ from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 from pydantic import BaseModel, Field
 
 from app import db
+from app.assistant import ask_balla
 
 APP_VERSION = os.getenv("APP_VERSION", "dev-local")
 ENVIRONMENT = os.getenv("ENVIRONMENT", "local")
 SIMULATED_ERROR_RATE = float(os.getenv("SIMULATED_ERROR_RATE", "0.0"))
 STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
+STATIC_ASK_BALLA = Path(__file__).parent / "static" / "ask-balla.js"
 
 REQUEST_COUNT = Counter(
     "catalog_http_requests_total",
@@ -29,6 +31,11 @@ REVENUE_INR_TOTAL = Counter(
     "catalog_revenue_inr_total",
     "Total gross revenue in INR",
     ["version"],
+)
+ASK_BALLA_TOTAL = Counter(
+    "catalog_ask_balla_queries_total",
+    "Total Ask Balla voice and chat queries",
+    ["source", "version"],
 )
 
 
@@ -59,6 +66,11 @@ class OrderRequest(BaseModel):
     items: list[CartItem] = Field(min_length=1)
 
 
+class AskBallaRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=400)
+    cart: list[dict] = Field(default_factory=list)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init_db()
@@ -72,6 +84,15 @@ app = FastAPI(title="BallaBlink 10-Min Store", lifespan=lifespan)
 def storefront():
     REQUEST_COUNT.labels("GET", "/", "200", APP_VERSION).inc()
     return HTMLResponse(content=STATIC_INDEX.read_text(encoding="utf-8"))
+
+
+@app.get("/ask-balla.js")
+def ask_balla_widget():
+    REQUEST_COUNT.labels("GET", "/ask-balla.js", "200", APP_VERSION).inc()
+    return Response(
+        content=STATIC_ASK_BALLA.read_text(encoding="utf-8"),
+        media_type="application/javascript",
+    )
 
 
 @app.get("/healthz")
@@ -210,6 +231,18 @@ def place_order(payload: OrderRequest):
 def get_orders():
     REQUEST_COUNT.labels("GET", "/api/orders", "200", APP_VERSION).inc()
     return {"orders": db.list_orders()}
+
+
+@app.post("/api/ask-balla")
+def ask_balla_endpoint(payload: AskBallaRequest):
+    result = ask_balla(
+        message=payload.message,
+        products=db.list_products(),
+        cart=payload.cart,
+    )
+    REQUEST_COUNT.labels("POST", "/api/ask-balla", "200", APP_VERSION).inc()
+    ASK_BALLA_TOTAL.labels(result["source"], APP_VERSION).inc()
+    return result
 
 
 @app.get("/metrics")
