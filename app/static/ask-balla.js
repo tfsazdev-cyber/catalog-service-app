@@ -19,10 +19,10 @@
     }
     .ab-panel {
       position: fixed; right: 1.2rem; bottom: 5.2rem; z-index: 60;
-      width: min(410px, calc(100vw - 1.4rem)); max-height: 80vh;
+      width: min(420px, calc(100vw - 1.4rem)); max-height: 82vh;
       background: #0f172a; color: #f8fafc; border-radius: 22px;
       border: 1px solid rgba(148, 163, 184, 0.22);
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.45);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.5);
       display: none; flex-direction: column; overflow: hidden;
     }
     .ab-panel.open { display: flex; }
@@ -45,8 +45,8 @@
       display: flex; flex-direction: column; gap: 0.65rem; min-height: 230px;
     }
     .ab-msg {
-      max-width: 92%; padding: 0.65rem 0.85rem; border-radius: 14px;
-      font-size: 0.84rem; line-height: 1.42;
+      max-width: 94%; padding: 0.68rem 0.88rem; border-radius: 14px;
+      font-size: 0.84rem; line-height: 1.44;
     }
     .ab-msg.bot {
       align-self: flex-start; background: #1e293b; color: #f1f5f9;
@@ -56,6 +56,32 @@
       align-self: flex-end;
       background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #ffffff;
     }
+    .ab-kcard {
+      margin-top: 0.6rem; background: #0b1220;
+      border: 1px solid rgba(99, 102, 241, 0.42); border-radius: 12px;
+      padding: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem;
+    }
+    .ab-kcard-top { display: flex; gap: 0.6rem; align-items: flex-start; }
+    .ab-kcard-img {
+      width: 64px; height: 64px; border-radius: 10px; object-fit: cover;
+      flex-shrink: 0; border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .ab-kcard-badge {
+      display: inline-block; font-size: 0.65rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      color: #c4b5fd; background: rgba(99, 102, 241, 0.22);
+      padding: 0.15rem 0.45rem; border-radius: 999px; margin-bottom: 0.2rem;
+    }
+    .ab-kcard-title { font-size: 0.88rem; font-weight: 800; color: #ffffff; }
+    .ab-kcard-sub { font-size: 0.72rem; color: #94a3b8; }
+    .ab-kcard-list {
+      margin: 0.1rem 0 0; padding-left: 1.1rem; font-size: 0.74rem; color: #cbd5e1;
+    }
+    .ab-kcard-link {
+      align-self: flex-start; font-size: 0.72rem; font-weight: 700;
+      color: #38bdf8; text-decoration: none;
+    }
+    .ab-kcard-link:hover { text-decoration: underline; }
     .ab-hist-table {
       width: 100%; border-collapse: collapse; margin-top: 0.55rem;
       font-size: 0.74rem; background: #0f172a; border-radius: 8px; overflow: hidden;
@@ -122,7 +148,7 @@
   root.innerHTML = `
     <button id="abFab" class="ab-fab" aria-label="Open Ask Balla voice assistant">
       <span class="ab-orb"></span>
-      <span>Ask Balla</span>
+      <span>Ask Balla +</span>
     </button>
 
     <section id="abPanel" class="ab-panel" aria-label="Ask Balla Assistant">
@@ -130,8 +156,8 @@
         <div class="ab-head-left">
           <span class="ab-orb"></span>
           <div>
-            <span class="ab-title">Ask Balla</span>
-            <span id="abStatus" class="ab-sub">Live Web Market &amp; Voice Assistant</span>
+            <span class="ab-title">Ask Balla +</span>
+            <span id="abStatus" class="ab-sub">Universal Knowledge, Web &amp; Shopping</span>
           </div>
         </div>
         <div class="ab-head-btns">
@@ -145,7 +171,7 @@
 
       <form id="abForm" class="ab-input-bar">
         <button id="abMic" type="button" class="ab-mic" title="Tap to speak">&#127908;</button>
-        <input id="abInput" class="ab-input" type="text" placeholder='Ask "yearly price list all items" or "mango price history"...' autocomplete="off" />
+        <input id="abInput" class="ab-input" type="text" placeholder="Ask anything across the world or store..." autocomplete="off" />
         <button type="submit" class="ab-send">Send</button>
       </form>
     </section>
@@ -182,7 +208,7 @@
     recognition.onend = () => {
       listening = false;
       micBtn.classList.remove("listening");
-      statusEl.textContent = "Live Web Market & Voice Assistant";
+      statusEl.textContent = "Universal Knowledge, Web & Shopping";
     };
     recognition.onerror = (evt) => {
       statusEl.textContent = `Mic error (${evt.error}) — type below`;
@@ -206,7 +232,63 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function addMessage(sender, text, historyRows, webResults) {
+  function renderKnowledgeCard(card) {
+    const box = document.createElement("div");
+    box.className = "ab-kcard";
+
+    const top = document.createElement("div");
+    top.className = "ab-kcard-top";
+
+    if (card.image_url && card.image_url.startsWith("http")) {
+      const img = document.createElement("img");
+      img.className = "ab-kcard-img";
+      img.src = card.image_url;
+      img.alt = card.title || "Topic";
+      top.appendChild(img);
+    }
+
+    const meta = document.createElement("div");
+    const badge = document.createElement("span");
+    badge.className = "ab-kcard-badge";
+    badge.textContent = card.source_name || "Knowledge Card";
+
+    const title = document.createElement("div");
+    title.className = "ab-kcard-title";
+    title.textContent = card.title || "";
+
+    const sub = document.createElement("div");
+    sub.className = "ab-kcard-sub";
+    sub.textContent = card.subtitle || "";
+
+    meta.append(badge, title, sub);
+    top.appendChild(meta);
+    box.appendChild(top);
+
+    if (Array.isArray(card.highlights) && card.highlights.length > 0) {
+      const ul = document.createElement("ul");
+      ul.className = "ab-kcard-list";
+      card.highlights.forEach((h) => {
+        const li = document.createElement("li");
+        li.textContent = h;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
+
+    if (card.source_url && card.source_url.startsWith("http")) {
+      const link = document.createElement("a");
+      link.className = "ab-kcard-link";
+      link.href = card.source_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = `Read full article on ${card.source_name || "Web"} ->`;
+      box.appendChild(link);
+    }
+
+    return box;
+  }
+
+  function addMessage(sender, text, payload) {
     const bubble = document.createElement("div");
     bubble.className = `ab-msg ${sender}`;
 
@@ -214,6 +296,11 @@
     textDiv.textContent = text;
     bubble.appendChild(textDiv);
 
+    if (payload && payload.knowledge_card) {
+      bubble.appendChild(renderKnowledgeCard(payload.knowledge_card));
+    }
+
+    const historyRows = payload && payload.price_history;
     if (Array.isArray(historyRows) && historyRows.length > 0) {
       const table = document.createElement("table");
       table.className = "ab-hist-table";
@@ -237,6 +324,7 @@
       bubble.appendChild(table);
     }
 
+    const webResults = payload && payload.web_results;
     if (Array.isArray(webResults) && webResults.length > 0) {
       const list = document.createElement("div");
       list.className = "ab-web-list";
@@ -301,7 +389,7 @@
 
   async function sendToBalla(text) {
     addMessage("user", text);
-    statusEl.textContent = "Searching live web & market rates...";
+    statusEl.textContent = "Searching knowledge & live web...";
     try {
       const res = await fetch("/api/ask-balla", {
         method: "POST",
@@ -312,14 +400,14 @@
         }),
       });
       const data = await res.json();
-      addMessage("bot", data.reply || "Done!", data.price_history, data.web_results);
+      addMessage("bot", data.reply || "Done!", data);
       renderChips(data.suggestions);
       runAction(data.action);
       speak(data.reply || "");
     } catch (_) {
       addMessage("bot", "Could not reach Ask Balla right now. Please try again.");
     } finally {
-      statusEl.textContent = "Live Web Market & Voice Assistant";
+      statusEl.textContent = "Universal Knowledge, Web & Shopping";
     }
   }
 
@@ -329,13 +417,13 @@
     if (!msgsEl.childElementCount) {
       addMessage(
         "bot",
-        "Hi! I'm Ask Balla. Ask for 'yearly price list all items', 'milk price history', or research any newly added fruit or vegetable over the web."
+        "Hi! I'm Ask Balla + with universal knowledge. Ask about science, history, news, nutrition, 2021-2026 market prices, math, or your cart."
       );
       renderChips([
+        "What is quantum computing?",
         "Yearly price list all items",
-        "Milk price history",
-        "Research mango price",
-        "Price of bread",
+        "Mango origin & calories",
+        "18% of 1250",
       ]);
     }
   };
