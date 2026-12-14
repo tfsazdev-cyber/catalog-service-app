@@ -206,3 +206,28 @@ def test_ask_balla_widget_and_voice_commands(client):
 
     price_cmd = client.post("/api/ask-balla", json={"message": "price of tomatoes"})
     assert "Tomatoes" in price_cmd.json()["reply"]
+
+
+def test_ask_balla_price_and_product_details(client):
+    tomato_price = client.post("/api/ask-balla", json={"message": "price of tomatoes"})
+    assert tomato_price.status_code == 200
+    body = tomato_price.json()["reply"]
+    assert "Tomatoes" in body
+    assert "Rs. 42" in body
+    assert "MRP Rs. 56" in body
+    assert "25% off" in body
+
+    # Ensure category words like "bread" or "atta" return product price details instead of aisle filter
+    bread_price = client.post("/api/ask-balla", json={"message": "what is the price of bread?"})
+    assert bread_price.status_code == 200
+    assert "Harvest Gold" in bread_price.json()["reply"]
+    assert "Rs. 55" in bread_price.json()["reply"]
+
+    coke_price = client.post("/api/ask-balla", json={"message": "how much is coke"})
+    assert coke_price.status_code == 200
+    assert "Coca-Cola" in coke_price.json()["reply"]
+    assert "Rs. 38" in coke_price.json()["reply"]
+
+    all_prices = client.post("/api/ask-balla", json={"message": "show all prices"})
+    assert all_prices.status_code == 200
+    assert "current dark store prices" in all_prices.json()["reply"].lower()
