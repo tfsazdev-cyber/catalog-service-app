@@ -19,7 +19,7 @@
     }
     .ab-panel {
       position: fixed; right: 1.2rem; bottom: 5.2rem; z-index: 60;
-      width: min(370px, calc(100vw - 1.6rem)); max-height: 76vh;
+      width: min(390px, calc(100vw - 1.6rem)); max-height: 78vh;
       background: #0f172a; color: #f8fafc; border-radius: 22px;
       border: 1px solid rgba(148, 163, 184, 0.22);
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.45);
@@ -42,11 +42,11 @@
     .ab-icon-btn:hover { background: rgba(255, 255, 255, 0.25); }
     .ab-messages {
       padding: 0.9rem; overflow-y: auto; flex: 1;
-      display: flex; flex-direction: column; gap: 0.65rem; min-height: 220px;
+      display: flex; flex-direction: column; gap: 0.65rem; min-height: 230px;
     }
     .ab-msg {
-      max-width: 86%; padding: 0.62rem 0.85rem; border-radius: 14px;
-      font-size: 0.85rem; line-height: 1.4;
+      max-width: 90%; padding: 0.65rem 0.85rem; border-radius: 14px;
+      font-size: 0.84rem; line-height: 1.42;
     }
     .ab-msg.bot {
       align-self: flex-start; background: #1e293b; color: #f1f5f9;
@@ -55,6 +55,18 @@
     .ab-msg.user {
       align-self: flex-end;
       background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #ffffff;
+    }
+    .ab-hist-table {
+      width: 100%; border-collapse: collapse; margin-top: 0.55rem;
+      font-size: 0.75rem; background: #0f172a; border-radius: 8px; overflow: hidden;
+    }
+    .ab-hist-table th, .ab-hist-table td {
+      padding: 0.32rem 0.48rem; text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .ab-hist-table th { color: #7dd3fc; font-weight: 800; background: #162033; }
+    .ab-source-tag {
+      display: inline-block; margin-top: 0.4rem; font-size: 0.68rem; color: #94a3b8;
     }
     .ab-chips {
       display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0 0.9rem 0.65rem;
@@ -107,7 +119,7 @@
           <span class="ab-orb"></span>
           <div>
             <span class="ab-title">Ask Balla</span>
-            <span id="abStatus" class="ab-sub">Voice &amp; Chat Shopping Assistant</span>
+            <span id="abStatus" class="ab-sub">Live Market &amp; Voice Assistant</span>
           </div>
         </div>
         <div class="ab-head-btns">
@@ -121,7 +133,7 @@
 
       <form id="abForm" class="ab-input-bar">
         <button id="abMic" type="button" class="ab-mic" title="Tap to speak">&#127908;</button>
-        <input id="abInput" class="ab-input" type="text" placeholder='Say or type "Add 2 milk"...' autocomplete="off" />
+        <input id="abInput" class="ab-input" type="text" placeholder='Ask "yearly price list" or "milk price history"...' autocomplete="off" />
         <button type="submit" class="ab-send">Send</button>
       </form>
     </section>
@@ -158,7 +170,7 @@
     recognition.onend = () => {
       listening = false;
       micBtn.classList.remove("listening");
-      statusEl.textContent = "Voice & Chat Shopping Assistant";
+      statusEl.textContent = "Live Market & Voice Assistant";
     };
     recognition.onerror = (evt) => {
       statusEl.textContent = `Mic error (${evt.error}) — type below`;
@@ -182,10 +194,44 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function addMessage(sender, text) {
+  function addMessage(sender, text, historyRows, webSource) {
     const bubble = document.createElement("div");
     bubble.className = `ab-msg ${sender}`;
-    bubble.textContent = text;
+
+    const textDiv = document.createElement("div");
+    textDiv.textContent = text;
+    bubble.appendChild(textDiv);
+
+    if (Array.isArray(historyRows) && historyRows.length > 0) {
+      const table = document.createElement("table");
+      table.className = "ab-hist-table";
+      const thead = document.createElement("thead");
+      thead.innerHTML = "<tr><th>Year / Item</th><th>Market Rate</th><th>2026 / Store</th></tr>";
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      historyRows.forEach((r) => {
+        const tr = document.createElement("tr");
+        const c1 = document.createElement("td");
+        const c2 = document.createElement("td");
+        const c3 = document.createElement("td");
+        c1.textContent = r.year || "";
+        c2.textContent = r.market_inr || "";
+        c3.textContent = r.store_inr || "";
+        tr.append(c1, c2, c3);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      bubble.appendChild(table);
+
+      if (webSource) {
+        const tag = document.createElement("span");
+        tag.className = "ab-source-tag";
+        tag.textContent = `Source: ${webSource}`;
+        bubble.appendChild(tag);
+      }
+    }
+
     msgsEl.appendChild(bubble);
     msgsEl.scrollTop = msgsEl.scrollHeight;
   }
@@ -225,7 +271,7 @@
 
   async function sendToBalla(text) {
     addMessage("user", text);
-    statusEl.textContent = "Ask Balla is thinking...";
+    statusEl.textContent = "Researching market & prices...";
     try {
       const res = await fetch("/api/ask-balla", {
         method: "POST",
@@ -236,14 +282,14 @@
         }),
       });
       const data = await res.json();
-      addMessage("bot", data.reply || "Done!");
+      addMessage("bot", data.reply || "Done!", data.price_history, data.web_source);
       renderChips(data.suggestions);
       runAction(data.action);
       speak(data.reply || "");
     } catch (_) {
       addMessage("bot", "Could not reach Ask Balla right now. Please try again.");
     } finally {
-      statusEl.textContent = "Voice & Chat Shopping Assistant";
+      statusEl.textContent = "Live Market & Voice Assistant";
     }
   }
 
@@ -253,9 +299,9 @@
     if (!msgsEl.childElementCount) {
       addMessage(
         "bot",
-        "Hi! I'm Ask Balla. Tap the mic or type to add items, check deals, filter aisles, or open your cart."
+        "Hi! I'm Ask Balla. Ask me for 'yearly price list', 'milk price history over the net', 'price of bread', or 'add 2 milk'."
       );
-      renderChips(["Add 2 milk", "Items under Rs. 50", "Show cold drinks", "Open my cart"]);
+      renderChips(["Yearly price list", "Milk price history", "Atta price history", "Price of bread"]);
     }
   };
 
@@ -273,7 +319,7 @@
 
   micBtn.onclick = () => {
     if (!recognition) {
-      addMessage("bot", "Voice input is supported in Chrome, Edge, and Safari. You can type your request below.");
+      addMessage("bot", "Voice input is supported in Chrome, Edge, and Safari. Type your request below.");
       return;
     }
     if (listening) {

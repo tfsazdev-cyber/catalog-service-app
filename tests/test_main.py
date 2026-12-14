@@ -231,3 +231,34 @@ def test_ask_balla_price_and_product_details(client):
     all_prices = client.post("/api/ask-balla", json={"message": "show all prices"})
     assert all_prices.status_code == 200
     assert "current dark store prices" in all_prices.json()["reply"].lower()
+
+
+def test_ask_balla_yearly_market_history(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.assistant._fetch_live_web_market",
+        lambda topic: {
+            "snippet": f"Live market benchmark data for {topic}.",
+            "url": "https://example.com/market",
+        },
+    )
+
+    milk_hist = client.post(
+        "/api/ask-balla",
+        json={"message": "research milk price history over the net"},
+    )
+    assert milk_hist.status_code == 200
+    data = milk_hist.json()
+    assert data["source"] == "web-market-research"
+    assert len(data["price_history"]) == 6
+    assert data["price_history"][0]["year"] == "2021"
+    assert data["price_history"][-1]["year"] == "2026"
+    assert "Rs. 23" in data["reply"]
+
+    yearly_all = client.post(
+        "/api/ask-balla",
+        json={"message": "real time price list every year by real market"},
+    )
+    assert yearly_all.status_code == 200
+    all_data = yearly_all.json()
+    assert len(all_data["price_history"]) == 5
+    assert "2021-2026" in all_data["reply"]
